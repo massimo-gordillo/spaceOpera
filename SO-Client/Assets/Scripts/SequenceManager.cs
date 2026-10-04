@@ -150,6 +150,11 @@ public class SequenceManager : MonoBehaviour
         return inputLocked;
     }
 
+    public bool IsSequenceRunning()
+    {
+        return isRunningSequence;
+    }
+
     void Awake()
     {
         if (gameMaster != null)
@@ -483,31 +488,32 @@ public class SequenceManager : MonoBehaviour
 
             case "cameraFocus":
             {
-                if (TryResolveTargetPosition(step.target, out Vector2Int focusPos))
+                if (TryResolveCameraFocusWorldPosition(step.target, out Vector2 focusWorldPos))
                 {
-                    cameraManager.SetPosition(focusPos, 1.0f);
+                    float moveDuration = step.durationMs > 0 ? step.durationMs / 1000f : 1f;
+                    yield return cameraManager.MoveToAndWait(focusWorldPos, moveDuration);
                 }
                 else
                 {
                     LogStepError(stepIndex, "cameraFocus target could not be resolved.");
                 }
 
-                yield return WaitForDurationMs(step.durationMs);
                 break;
             }
 
             case "cameraMove":
             {
-                if (TryResolveTargetPosition(step.target, out Vector2Int movePos) || TryResolveTargetPosition(step.to, out movePos))
+                if (TryResolveCameraFocusWorldPosition(step.target, out Vector2 moveWorldPos)
+                    || TryResolveCameraFocusWorldPosition(step.to, out moveWorldPos))
                 {
-                    cameraManager.SetPosition(movePos, 1.0f);
+                    float moveDuration = step.durationMs > 0 ? step.durationMs / 1000f : 1f;
+                    yield return cameraManager.MoveToAndWait(moveWorldPos, moveDuration);
                 }
                 else
                 {
                     LogStepError(stepIndex, "cameraMove target could not be resolved.");
                 }
 
-                yield return WaitForDurationMs(step.durationMs);
                 break;
             }
 
@@ -762,6 +768,14 @@ public class SequenceManager : MonoBehaviour
         {
             LogStepError(stepIndex, "guideClick missing target.");
             yield break;
+        }
+
+        if (string.IsNullOrWhiteSpace(target.uiTarget)
+            && cameraManager != null
+            && TryResolveCameraFocusWorldPosition(target, out Vector2 focusWorldPos))
+        {
+            float moveDuration = step.durationMs > 0 ? step.durationMs / 1000f : 0.5f;
+            yield return cameraManager.MoveToAndWait(focusWorldPos, moveDuration);
         }
 
         BeginGuidedClickGate(target);
@@ -2095,6 +2109,36 @@ public class SequenceManager : MonoBehaviour
         }
 
         pos = new Vector2Int(target.x, target.y);
+        return true;
+    }
+
+    private bool TryResolveCameraFocusWorldPosition(TargetDto target, out Vector2 worldPos)
+    {
+        worldPos = default;
+        if (target == null)
+        {
+            return false;
+        }
+
+        if (!string.IsNullOrWhiteSpace(target.unitId) && TryResolveUnitBySequenceId(target.unitId, out BaseUnit mappedUnit))
+        {
+            worldPos = mappedUnit.transform.position;
+            return true;
+        }
+
+        if (!string.IsNullOrWhiteSpace(target.structureId)
+            && TryResolveStructureBySequenceId(target.structureId, out BaseStructure mappedStructure))
+        {
+            worldPos = mappedStructure.transform.position;
+            return true;
+        }
+
+        if (!string.IsNullOrWhiteSpace(target.unitId) || !string.IsNullOrWhiteSpace(target.structureId))
+        {
+            return false;
+        }
+
+        worldPos = new Vector2(target.x, target.y);
         return true;
     }
 

@@ -61,3 +61,4 @@ SO-Client/.vs/*
 SO-Client/webGLBuild
 SO-Client/webGLBuild*.zip
 SO-Client/Assets/BuildReports
+Builds/

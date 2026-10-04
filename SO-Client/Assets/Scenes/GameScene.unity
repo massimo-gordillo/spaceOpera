@@ -9060,7 +9060,7 @@ MonoBehaviour:
   selectedStructure: {fileID: 0}
   turnNumber: 0
   inspectorInputProgenyPlayer1: 0
-  inspectorInputProgenyPlayer2: 0
+  inspectorInputProgenyPlayer2: 1
   commandStructurePrefab: {fileID: 7951982675483676297, guid: 71e7db29bb8159048a60acdf62cc9b4f, type: 3}
   productionAirportStructurePrefab: {fileID: 8663485981121422305, guid: 731afedc4371ad14880021af703f2c09, type: 3}
   productionFactoryStructurePrefab: {fileID: 6995593645576993131, guid: f3b33a139a5eee8489097ff6b2f17063, type: 3}
@@ -14356,7 +14356,7 @@ MonoBehaviour:
   outroSequenceResourcePath: 
   playTestTutorialOnStart: 1
   useCustomPlayTestScenario: 1
-  playTestScenarioId: tutorial_virix
+  playTestScenarioId: tutorial_sentus
   playTestSequenceResourcePathOverride: 
   autoRunFullCurriculum: 1
   autoAdvanceDelaySeconds: 0.35

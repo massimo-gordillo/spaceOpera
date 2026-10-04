@@ -24,7 +24,7 @@ public class CameraManager : MonoBehaviour
     public float menuWidth;
     private bool isSnappingBack = false;
     private Vector3 snapBackTarget;
-    private static Camera cam;
+    private Camera cam;
     public GameMaster gameMaster;
 
     private bool wasTouchingLastFrame = false;
@@ -33,13 +33,92 @@ public class CameraManager : MonoBehaviour
     public float followLerpSpeed = 5f;
 
     private Transform followTarget;
+    private Coroutine activeMoveCoroutine;
+
+    private void Awake()
+    {
+        if (camTransform != null)
+        {
+            cam = camTransform.GetComponent<Camera>();
+            if (camTransform is RectTransform rectTransform
+                && rectTransform.localScale.x == 0f
+                && rectTransform.localScale.y == 0f)
+            {
+                rectTransform.localScale = new Vector3(1f, 1f, 1f);
+            }
+        }
+
+        if (cam == null)
+        {
+            cam = Camera.main;
+        }
+    }
 
     private void Start()
     {
-        cam = Camera.main;
+        if (cam == null)
+        {
+            cam = GetActiveCamera();
+        }
+
+        RefreshGridBoundsFromMasterGrid();
+        if (gameMaster != null && gameMaster.choicePanel != null && cam != null)
+        {
+            menuWidth = gameMaster.choicePanel.GetComponent<RectTransform>().rect.width * cam.orthographicSize * 2 / Screen.height;
+        }
+    }
+
+    public void RefreshGridBoundsFromMasterGrid()
+    {
         gridMin = new Vector2(-1, -1);
-        gridMax = new Vector2(gameMaster.gridX + 1, gameMaster.gridY + 1);
-        menuWidth = gameMaster.choicePanel.GetComponent<RectTransform>().rect.width * cam.orthographicSize * 2 / Screen.height;
+        if (gameMaster == null)
+        {
+            return;
+        }
+
+        int gridWidth = gameMaster.gridX;
+        int gridHeight = gameMaster.gridY;
+        if (gridWidth <= 0 && gameMaster.masterGrid != null)
+        {
+            gridWidth = gameMaster.masterGrid.gridX;
+            gridHeight = gameMaster.masterGrid.gridY;
+        }
+
+        if (gridWidth > 0 && gridHeight > 0)
+        {
+            gridMax = new Vector2(gridWidth + 1, gridHeight + 1);
+        }
+    }
+
+    private Camera GetActiveCamera()
+    {
+        if (cam != null)
+        {
+            return cam;
+        }
+
+        if (camTransform != null)
+        {
+            cam = camTransform.GetComponent<Camera>();
+        }
+
+        if (cam == null)
+        {
+            cam = Camera.main;
+        }
+
+        return cam;
+    }
+
+    private Transform GetCameraTransform()
+    {
+        if (camTransform != null)
+        {
+            return camTransform;
+        }
+
+        Camera activeCamera = GetActiveCamera();
+        return activeCamera != null ? activeCamera.transform : transform;
     }
 
     public bool IsDragging() => isDragging;
@@ -116,9 +195,10 @@ public class CameraManager : MonoBehaviour
 
             if (isDragging)
             {
-                Vector3 direction = cam.ScreenToWorldPoint(dragOrigin) - cam.ScreenToWorldPoint(inputPosition);
+                Camera activeCamera = GetActiveCamera();
+                Vector3 direction = activeCamera.ScreenToWorldPoint(dragOrigin) - activeCamera.ScreenToWorldPoint(inputPosition);
                 direction.z = 0;
-                cam.transform.position += direction;
+                GetCameraTransform().position += direction;
                 dragOrigin = inputPosition;
                 ApplyCameraBounds();
             }
@@ -147,10 +227,11 @@ public class CameraManager : MonoBehaviour
 
         if (isSnappingBack)
         {
-            cam.transform.position = Vector3.Lerp(cam.transform.position, snapBackTarget, snapBackSpeed * Time.deltaTime);
-            if (Vector3.Distance(cam.transform.position, snapBackTarget) < 0.01f)
+            Transform cameraTransform = GetCameraTransform();
+            cameraTransform.position = Vector3.Lerp(cameraTransform.position, snapBackTarget, snapBackSpeed * Time.deltaTime);
+            if (Vector3.Distance(cameraTransform.position, snapBackTarget) < 0.01f)
             {
-                cam.transform.position = snapBackTarget;
+                cameraTransform.position = snapBackTarget;
                 isSnappingBack = false;
             }
         }
@@ -158,7 +239,33 @@ public class CameraManager : MonoBehaviour
 
     public void SetPosition(Vector2 targetPos, float duration = 0.3f)
     {
-        StartCoroutine(SmoothMoveTo(targetPos, duration));
+        StopActiveMove();
+        ClearFollowTarget();
+        isSnappingBack = false;
+        activeMoveCoroutine = StartCoroutine(SmoothMoveToRoutine(targetPos, duration));
+    }
+
+    public IEnumerator MoveToAndWait(Vector2 targetPos, float duration = 0.3f)
+    {
+        StopActiveMove();
+        ClearFollowTarget();
+        isSnappingBack = false;
+        yield return SmoothMoveTo(targetPos, duration);
+    }
+
+    private void StopActiveMove()
+    {
+        if (activeMoveCoroutine != null)
+        {
+            StopCoroutine(activeMoveCoroutine);
+            activeMoveCoroutine = null;
+        }
+    }
+
+    private IEnumerator SmoothMoveToRoutine(Vector2 targetPos, float duration)
+    {
+        yield return SmoothMoveTo(targetPos, duration);
+        activeMoveCoroutine = null;
     }
 
     /*    private IEnumerator SmoothMoveTo(Vector2 targetPos, float duration)
@@ -180,30 +287,40 @@ public class CameraManager : MonoBehaviour
 
     private IEnumerator SmoothMoveTo(Vector2 targetPos, float duration)
     {
-        Vector3 startPos = cam.transform.position;
+        Transform cameraTransform = GetCameraTransform();
+        Vector3 startPos = cameraTransform.position;
         Vector3 endPos = new Vector3(targetPos.x, targetPos.y, startPos.z);
         float elapsed = 0f;
+        float moveDuration = Mathf.Max(duration, 0.01f);
 
-        while (elapsed < duration)
+        while (elapsed < moveDuration)
         {
             elapsed += Time.deltaTime;
-            float t = elapsed / duration;
-            // Ease in/out using a sine function
+            float t = elapsed / moveDuration;
             float curvedT = 0.5f * (1 - Mathf.Cos(t * Mathf.PI));
-            cam.transform.position = Vector3.Lerp(startPos, endPos, curvedT);
+            cameraTransform.position = Vector3.Lerp(startPos, endPos, curvedT);
             yield return null;
         }
 
-        cam.transform.position = endPos;
+        cameraTransform.position = endPos;
+        snapBackTarget = endPos;
+        isSnappingBack = false;
     }
 
 
 
     private void ApplyCameraBounds()
     {
-        Vector3 clampedPosition = cam.transform.position;
-        float camHeight = cam.orthographicSize;
-        float camWidth = camHeight * cam.aspect;
+        Camera activeCamera = GetActiveCamera();
+        if (activeCamera == null)
+        {
+            return;
+        }
+
+        Transform cameraTransform = GetCameraTransform();
+        Vector3 clampedPosition = cameraTransform.position;
+        float camHeight = activeCamera.orthographicSize;
+        float camWidth = camHeight * activeCamera.aspect;
         isMenuDisplayed = gameMaster.choicePanel.gameObject.activeSelf;
         float rightBoundaryOffset = isMenuDisplayed ? boundaryOffset + menuWidth : boundaryOffset;
 
@@ -219,7 +336,7 @@ public class CameraManager : MonoBehaviour
             gridMax.y - camHeight + boundaryOffset + softBoundaryPadding
         );
 
-        cam.transform.position = clampedPosition;
+        cameraTransform.position = clampedPosition;
     }
 
     /*[SerializeField] public float minVisiblePadding = 2f; // how much of the grid must always remain visible
@@ -276,55 +393,54 @@ public class CameraManager : MonoBehaviour
 
     private void StartSnapBack()
     {
-        float camHeight = cam.orthographicSize;
-        float camWidth = camHeight * cam.aspect;
+        Camera activeCamera = GetActiveCamera();
+        if (activeCamera == null)
+        {
+            return;
+        }
+
+        Transform cameraTransform = GetCameraTransform();
+        float camHeight = activeCamera.orthographicSize;
+        float camWidth = camHeight * activeCamera.aspect;
 
         isMenuDisplayed = gameMaster.choicePanel.gameObject.activeSelf;
         float rawMenuWidth = gameMaster.choicePanel.GetComponent<RectTransform>().rect.width;
-        float screenUnitsPerPixel = cam.orthographicSize * 2 / Screen.height;
+        float screenUnitsPerPixel = activeCamera.orthographicSize * 2 / Screen.height;
         float menuWidthWorldUnits = rawMenuWidth * screenUnitsPerPixel;
 
-        // Cap the right offset to at most half the camera width
         float maxRightOffset = camWidth;
         float rightBoundaryOffset = isMenuDisplayed
             ? Mathf.Min(menuWidthWorldUnits, maxRightOffset)
             : 0f;
 
-        // Grid dimensions
         float gridWidth = gridMax.x - gridMin.x;
         float gridHeight = gridMax.y - gridMin.y;
 
-        // Safety margins to ensure a portion of the grid is always visible
-        float minVisibleY = 1f; // minimum grid height (in world units) to remain onscreen
-        //float minVisibleX = 1f;
+        float minVisibleY = 1f;
 
-        // Relaxed overscroll values
         float xRelax = Mathf.Clamp(snapBackRelaxFactor, 0f, gridWidth / 2f);
         float yRelax = Mathf.Clamp(snapBackRelaxFactor, 0f, gridHeight / 2f);
 
-        // Compute clamped bounds
-        float minX = gridMin.x + camWidth + rightBoundaryOffset *2 - xRelax;
-        float maxX = gridMax.x - camWidth + rightBoundaryOffset /2  + xRelax;
+        float minX = gridMin.x + camWidth - xRelax;
+        float maxX = gridMax.x - camWidth + rightBoundaryOffset + xRelax;
 
-        // THIS IS THE KEY FIX:
         float minY = gridMin.y + minVisibleY;
         float maxY = gridMax.y - minVisibleY;
 
-        float centerY = Mathf.Clamp(cam.transform.position.y, minY, maxY);
+        float centerY = Mathf.Clamp(cameraTransform.position.y, minY, maxY);
 
-        // If camera is larger than the grid, allow small padding
         if (gridHeight <= 2 * camHeight)
         {
             float buffer = Mathf.Clamp(yRelax, 0, camHeight - minVisibleY);
             minY = gridMin.y - buffer;
             maxY = gridMax.y + buffer;
-            centerY = Mathf.Clamp(cam.transform.position.y, minY, maxY);
+            centerY = Mathf.Clamp(cameraTransform.position.y, minY, maxY);
         }
 
         snapBackTarget = new Vector3(
-            Mathf.Clamp(cam.transform.position.x, minX, maxX),
+            Mathf.Clamp(cameraTransform.position.x, minX, maxX),
             centerY,
-            cam.transform.position.z
+            cameraTransform.position.z
         );
 
         isSnappingBack = true;
@@ -341,7 +457,7 @@ public class CameraManager : MonoBehaviour
     private bool IsPointerOverClickableObject(Vector2 position)
     {
        
-        RaycastHit2D hit = Physics2D.Raycast(cam.ScreenToWorldPoint(position), Vector2.zero);
+        RaycastHit2D hit = Physics2D.Raycast(GetActiveCamera().ScreenToWorldPoint(position), Vector2.zero);
 /*        if (hit.collider == null)
             Debug.LogWarning("hit collider is null");*/
         return hit.collider != null && hit.collider.GetComponent<ClickableObject>() != null;
@@ -349,24 +465,26 @@ public class CameraManager : MonoBehaviour
 
     private ClickableObject GetClickableObjectUnderPointer(Vector2 position)
     {
-        RaycastHit2D hit = Physics2D.Raycast(cam.ScreenToWorldPoint(position), Vector2.zero);
+        RaycastHit2D hit = Physics2D.Raycast(GetActiveCamera().ScreenToWorldPoint(position), Vector2.zero);
         return hit.collider != null ? hit.collider.GetComponent<ClickableObject>() : null;
     }
 
     private void HandleObjectClick(ClickableObject clickableObject)
     {
         clickableObject.HandleClick();
+        Camera activeCamera = GetActiveCamera();
+        Transform cameraTransform = GetCameraTransform();
         Vector3 objectPosition = clickableObject.transform.position;
-        float menuWidthInWorldUnits = gameMaster.choicePanel.GetComponent<RectTransform>().rect.width * cam.orthographicSize * 2 / Screen.height;
-        float camHeight = cam.orthographicSize;
-        float camWidth = camHeight * cam.aspect;
-        float rightEdgeOfCamera = cam.transform.position.x + camWidth;
+        float menuWidthInWorldUnits = gameMaster.choicePanel.GetComponent<RectTransform>().rect.width * activeCamera.orthographicSize * 2 / Screen.height;
+        float camHeight = activeCamera.orthographicSize;
+        float camWidth = camHeight * activeCamera.aspect;
+        float rightEdgeOfCamera = cameraTransform.position.x + camWidth;
         isMenuDisplayed = gameMaster.choicePanel.gameObject.activeSelf;
 
         if (objectPosition.x > rightEdgeOfCamera - menuWidthInWorldUnits && isMenuDisplayed)
         {
             float targetX = objectPosition.x + menuWidthInWorldUnits - camWidth;
-            cam.transform.position = new Vector3(targetX, cam.transform.position.y, cam.transform.position.z);
+            cameraTransform.position = new Vector3(targetX, cameraTransform.position.y, cameraTransform.position.z);
         }
     }
 

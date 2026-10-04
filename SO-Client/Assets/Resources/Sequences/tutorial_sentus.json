@@ -18,6 +18,19 @@
       "waitForContinue": true
     },
     {
+      "id": "camera_bismuth_cluster",
+      "type": "cameraMove",
+      "target": { "x": 5, "y": 5 },
+      "durationMs": 500
+    },
+    {
+      "id": "dlg_bismuth_cluster",
+      "type": "dialogue",
+      "speaker": "Tutorial",
+      "text": "Three <b>BISMUTH</b> nodes stand together here. Their sacred aura overlaps on nearby tiles.",
+      "waitForContinue": true
+    },
+    {
       "id": "camera_blacksmith",
       "type": "cameraFocus",
       "target": { "unitId": "p1_blacksmith" },
@@ -38,11 +51,25 @@
       "target": { "unitId": "p1_blacksmith" }
     },
     {
-      "id": "dlg_defense_aura",
+      "id": "dlg_defense_stacking",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "Stay close to BISMUTH to sway fights in your favor.",
+      "text": "Each nearby <b>BISMUTH</b> adds defense. Where all three auras overlap, Sentus units reach the maximum <b>+3</b> bonus.",
       "waitForContinue": true
+    },
+    {
+      "id": "dlg_best_defensive_square",
+      "type": "dialogue",
+      "speaker": "Tutorial",
+      "text": "Look for the tile showing <b>+3</b> shields — that is the best square to hold defensively.",
+      "waitForContinue": true
+    },
+    {
+      "id": "guide_move_to_defence",
+      "type": "guideClick",
+      "speaker": "Tutorial",
+      "text": "Move the Blacksmith onto the +3 tile — the strongest defensive position on this ground.",
+      "target": { "x": 5, "y": 4 }
     },
     {
       "id": "camera_portal",
@@ -65,10 +92,17 @@
       "target": { "structureId": "portal" }
     },
     {
+      "id": "guide_produce_blacksmith",
+      "type": "guideProduce",
+      "speaker": "Tutorial",
+      "text": "Recruit another <b>Blacksmith</b> from the Portal.",
+      "unitType": "Blacksmith"
+    },
+    {
       "id": "dlg_done",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "Well done! You know how the Sentus fight and build.",
+      "text": "Well done! Hold the +3 ground, capture with Blacksmiths, and train more from your Portal.",
       "waitForContinue": true
     },
     {

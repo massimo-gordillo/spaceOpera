@@ -673,7 +673,14 @@ public class GameMaster : MonoBehaviour
         {
             AnimateStartTurnCard(playerTurn);
         }
-        cameraManager.SnapCameraToUnitCluster(playerTurn);
+
+        bool skipClusterSnap = sequenceManager != null
+            && sequenceManager.IsSequenceRunning()
+            && MatchSettings.gameMode == MatchSettings.MatchGameMode.Tutorial;
+        if (!skipClusterSnap)
+        {
+            cameraManager.SnapCameraToUnitCluster(playerTurn);
+        }
 
 
         SetPlayerTurnText(playerTurn);
@@ -1072,6 +1079,10 @@ public class GameMaster : MonoBehaviour
             tilemapManager.ImportTilemapFromBytes(gameStateData.TilemapData);
             gridX = gameStateData.TilemapData.Width;
             gridY = gameStateData.TilemapData.Height;
+            if (cameraManager != null)
+            {
+                cameraManager.RefreshGridBoundsFromMasterGrid();
+            }
         }
         int debugStructureCount = 0;
         int debugUnitCount = 0;
