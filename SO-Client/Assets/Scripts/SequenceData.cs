@@ -504,4 +504,101 @@ public static class SequenceCurriculum
         nextScenarioId = track.nextScenarioId.Trim();
         return true;
     }
+
+    /// <summary>Ordered curriculum tracks (excludes extraScenarios).</summary>
+    public static IReadOnlyList<SequenceCurriculumTrackDto> GetTracks()
+    {
+        if (!TryLoad(out SequenceCurriculumManifestDto manifest) || manifest.tracks == null)
+        {
+            return Array.Empty<SequenceCurriculumTrackDto>();
+        }
+
+        return manifest.tracks;
+    }
+
+    static string CompletedPrefsKey(string scenarioId)
+    {
+        return "TutorialCompleted_" + scenarioId.Trim();
+    }
+
+    public static bool IsCompleted(string scenarioId)
+    {
+        if (string.IsNullOrWhiteSpace(scenarioId))
+        {
+            return false;
+        }
+
+        return PlayerPrefs.GetInt(CompletedPrefsKey(scenarioId), 0) == 1;
+    }
+
+    public static void MarkCompleted(string scenarioId)
+    {
+        if (string.IsNullOrWhiteSpace(scenarioId))
+        {
+            return;
+        }
+
+        PlayerPrefs.SetInt(CompletedPrefsKey(scenarioId), 1);
+        PlayerPrefs.Save();
+    }
+
+    /// <summary>Track index 0 is always unlocked; later tracks require the previous track completed.</summary>
+    public static bool IsUnlocked(string scenarioId)
+    {
+        if (string.IsNullOrWhiteSpace(scenarioId) || !TryLoad(out SequenceCurriculumManifestDto manifest))
+        {
+            return false;
+        }
+
+        string id = scenarioId.Trim();
+        List<SequenceCurriculumTrackDto> tracks = manifest.tracks;
+        if (tracks == null)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < tracks.Count; i++)
+        {
+            SequenceCurriculumTrackDto track = tracks[i];
+            if (track == null
+                || string.IsNullOrWhiteSpace(track.scenarioId)
+                || !string.Equals(track.scenarioId.Trim(), id, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (i == 0)
+            {
+                return true;
+            }
+
+            SequenceCurriculumTrackDto previous = tracks[i - 1];
+            return previous != null
+                && !string.IsNullOrWhiteSpace(previous.scenarioId)
+                && IsCompleted(previous.scenarioId);
+        }
+
+        return false;
+    }
+
+    /// <summary>First unlocked incomplete track, or the first track if all are complete / none found.</summary>
+    public static string GetFirstIncompleteScenarioId()
+    {
+        IReadOnlyList<SequenceCurriculumTrackDto> tracks = GetTracks();
+        for (int i = 0; i < tracks.Count; i++)
+        {
+            SequenceCurriculumTrackDto track = tracks[i];
+            if (track == null || string.IsNullOrWhiteSpace(track.scenarioId))
+            {
+                continue;
+            }
+
+            if (IsUnlocked(track.scenarioId) && !IsCompleted(track.scenarioId))
+            {
+                return track.scenarioId.Trim();
+            }
+        }
+
+        return GetFirstPlayableScenarioId();
+    }
 }

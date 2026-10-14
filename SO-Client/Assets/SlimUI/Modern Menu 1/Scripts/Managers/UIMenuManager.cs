@@ -24,7 +24,7 @@ namespace SlimUI.ModernMenu{
         [Header("MENUS")]
         [Tooltip("The Menu for when the MAIN menu buttons")]
         public GameObject mainMenu;
-        [Tooltip("THe first list of buttons")]
+        [Tooltip("The first list of buttons")]
         public GameObject firstMenu;
         [Tooltip("The Menu for when the PLAY button is clicked")]
         public GameObject playMenu;
@@ -103,6 +103,11 @@ namespace SlimUI.ModernMenu{
         [Tooltip("scenarioId from tutorial_curriculum_manifest.json (tracks or extraScenarios).")]
         public string playableTutorialScenarioId = "tutorial_universal_intro";
 
+        [Header("Tutorial curriculum grid")]
+        [Tooltip("Canv_Main / TUTORIAL panel. Lesson buttons under this root are refreshed for lock/checkmark.")]
+        public GameObject tutorialCurriculumRoot;
+        [Tooltip("Scene-authored lesson buttons (each has scenarioId set in Inspector). If empty, buttons are found under tutorialCurriculumRoot.")]
+        public TutorialLessonButton[] tutorialLessonButtons;
 
         void Awake()
         {
@@ -169,6 +174,7 @@ namespace SlimUI.ModernMenu{
             playMenu.SetActive(false);
 			exitMenu.SetActive(false);
 			if(extrasMenu) extrasMenu.SetActive(false);
+			DisableTutorialCurriculumMenu();
 			firstMenu.SetActive(true);
 			mainMenu.SetActive(true);
 
@@ -182,7 +188,7 @@ namespace SlimUI.ModernMenu{
             if (MatchSettings.openTutorialMenuOnLoad)
             {
                 MatchSettings.openTutorialMenuOnLoad = false;
-                Position4();
+                OpenTutorialCurriculumMenu();
             }
 		}
 
@@ -228,12 +234,14 @@ namespace SlimUI.ModernMenu{
 		public void PlayCampaign(){
 			exitMenu.SetActive(false);
 			if(extrasMenu) extrasMenu.SetActive(false);
+			DisableTutorialCurriculumMenu();
 			playMenu.SetActive(true);
 		}
 		
 		public void PlayCampaignMobile(){
 			exitMenu.SetActive(false);
 			if(extrasMenu) extrasMenu.SetActive(false);
+			DisableTutorialCurriculumMenu();
 			playMenu.SetActive(true);
 			mainMenu.SetActive(false);
 		}
@@ -242,6 +250,7 @@ namespace SlimUI.ModernMenu{
 			playMenu.SetActive(false);
 			if(extrasMenu) extrasMenu.SetActive(false);
 			exitMenu.SetActive(false);
+			DisableTutorialCurriculumMenu();
 			mainMenu.SetActive(true);
 		}
 
@@ -255,8 +264,18 @@ namespace SlimUI.ModernMenu{
 			playMenu.SetActive(false);
 		}
 
+		/// <summary>Hides the tutorial lesson grid (same role as DisablePlayCampaign for the play submenu).</summary>
+		public void DisableTutorialCurriculumMenu()
+		{
+			if (tutorialCurriculumRoot != null)
+			{
+				tutorialCurriculumRoot.SetActive(false);
+			}
+		}
+
 		public void Position2(){
 			DisablePlayCampaign();
+			DisableTutorialCurriculumMenu();
             
             CameraObject.SetFloat("Animate",1);
         }
@@ -264,6 +283,8 @@ namespace SlimUI.ModernMenu{
 
 
 		public void Position1(){
+			DisablePlayCampaign();
+			DisableTutorialCurriculumMenu();
             
             CameraObject.SetFloat("Animate",0);
         }
@@ -271,14 +292,67 @@ namespace SlimUI.ModernMenu{
         public void Position3()
         {
             DisablePlayCampaign();
+			DisableTutorialCurriculumMenu();
             CameraObject.SetFloat("Animate", 2);
         }
 
         public void Position4()
         {
             DisablePlayCampaign();
+			DisableTutorialCurriculumMenu();
             tutorialManager.FadeIn(true);
             CameraObject.SetFloat("Animate", 3);
+        }
+
+        /// <summary>
+        /// Opens the curriculum lesson grid without the slideshow TutorialManager.
+        /// Wire Btn_Tutorial_Dynamic On Click here. Also used when returning from GameScene.
+        /// </summary>
+        public void OpenTutorialCurriculumMenu()
+        {
+            exitMenu.SetActive(false);
+            if (extrasMenu) extrasMenu.SetActive(false);
+            DisablePlayCampaign();
+
+            if (tutorialManager != null)
+            {
+                tutorialManager.FadeIn(false);
+            }
+
+            //CameraObject.SetFloat("Animate", 3);
+
+            if (tutorialCurriculumRoot != null)
+            {
+                tutorialCurriculumRoot.SetActive(true);
+            }
+
+            RefreshTutorialCurriculumGrid();
+        }
+
+        public void RefreshTutorialCurriculumGrid()
+        {
+            TutorialLessonButton[] buttons = tutorialLessonButtons;
+            if (buttons == null || buttons.Length == 0)
+            {
+                if (tutorialCurriculumRoot != null)
+                {
+                    buttons = tutorialCurriculumRoot.GetComponentsInChildren<TutorialLessonButton>(true);
+                }
+            }
+
+            if (buttons == null || buttons.Length == 0)
+            {
+                Debug.LogWarning("[UIMenuManager] No TutorialLessonButton components found. Place buttons under TUTORIAL and set each scenarioId in the Inspector.");
+                return;
+            }
+
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                if (buttons[i] != null)
+                {
+                    buttons[i].RefreshVisualState();
+                }
+            }
         }
 
         /*        public void Position0()
@@ -369,6 +443,7 @@ namespace SlimUI.ModernMenu{
 			exitMenu.SetActive(true);
 			if(extrasMenu) extrasMenu.SetActive(false);
 			DisablePlayCampaign();
+			DisableTutorialCurriculumMenu();
 		}
 
 		public void AreYouSureMobile(){
@@ -376,10 +451,12 @@ namespace SlimUI.ModernMenu{
 			if(extrasMenu) extrasMenu.SetActive(false);
 			mainMenu.SetActive(false);
 			DisablePlayCampaign();
+			DisableTutorialCurriculumMenu();
 		}
 
 		public void ExtrasMenu(){
 			playMenu.SetActive(false);
+			DisableTutorialCurriculumMenu();
 			if(extrasMenu) extrasMenu.SetActive(true);
 			exitMenu.SetActive(false);
 		}
@@ -518,7 +595,10 @@ namespace SlimUI.ModernMenu{
 
         public void StartPlayableTutorialFromMenu()
         {
-            StartTutorialScenarioFromMenu(playableTutorialScenarioId);
+            string scenarioId = string.IsNullOrWhiteSpace(playableTutorialScenarioId)
+                ? SequenceCurriculum.GetFirstIncompleteScenarioId()
+                : playableTutorialScenarioId;
+            StartTutorialScenarioFromMenu(scenarioId);
         }
 
         /// <summary>Wire tutorial list buttons: pass scenarioId from tutorial_curriculum_manifest.json.</summary>
@@ -526,6 +606,12 @@ namespace SlimUI.ModernMenu{
         {
             if (string.IsNullOrWhiteSpace(scenarioId))
             {
+                return;
+            }
+
+            if (!SequenceCurriculum.IsUnlocked(scenarioId))
+            {
+                Debug.LogWarning($"[UIMenuManager] Tutorial '{scenarioId}' is locked.");
                 return;
             }
 

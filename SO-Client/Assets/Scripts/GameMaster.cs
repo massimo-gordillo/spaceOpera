@@ -94,6 +94,10 @@ public class GameMaster : MonoBehaviour
     public TMP_Text promptCardQuestionText;
     public TMP_Text promptCardButtonLeftText;
     public TMP_Text promptCardButtonRightText;
+    [Tooltip("In-game options / pause menu (MenuGlobalCanvas → PriorityUIElements → MenuCards → OptionsMenu).")]
+    public GameObject optionsMenu;
+    [Tooltip("Concede confirmation card under MenuCards.")]
+    public GameObject concedeCard;
     public TMP_Text concedeCardText;
     public Button concedeMenuButton;
     public Button backToMenuButton;
@@ -798,6 +802,46 @@ public class GameMaster : MonoBehaviour
         productionPanel.gameObject.SetActive(false);
     }
 
+    /// <summary>
+    /// Closes gameplay overlay menus (production, options, prompts, etc.) so map reloads
+    /// and the next sequence start without leftover UI blocking input.
+    /// </summary>
+    public void CloseOverlayMenus()
+    {
+        HideChoicePanel();
+
+        if (endTurnConfirmCard != null)
+        {
+            endTurnConfirmCard.SetActive(false);
+        }
+
+        if (promptCard != null)
+        {
+            promptCard.SetActive(false);
+        }
+
+        if (optionsMenu != null)
+        {
+            optionsMenu.SetActive(false);
+        }
+
+        if (concedeCard != null)
+        {
+            concedeCard.SetActive(false);
+        }
+
+        if (turnCardAnimationCoroutine != null)
+        {
+            StopCoroutine(turnCardAnimationCoroutine);
+            turnCardAnimationCoroutine = null;
+        }
+
+        if (announcementCardRT != null)
+        {
+            announcementCardRT.anchoredPosition = offScreenRight;
+        }
+    }
+
 /*    public static int GameMaster.playerTurn
     {
         return playerTurn;
@@ -862,14 +906,17 @@ public class GameMaster : MonoBehaviour
     }
     public void LoadMainMenuScreen()
     {
+        // Preserve before PrepareSkirmishFromMenu clears match/tutorial flags.
+        bool openTutorialMenu = MatchSettings.openTutorialMenuOnLoad;
         MatchSettings.PrepareSkirmishFromMenu();
+        MatchSettings.openTutorialMenuOnLoad = openTutorialMenu;
         StartCoroutine(LoadAsynchronously("MenuScene"));
     }
 
     IEnumerator LoadAsynchronously(string sceneName)
     {
+        CloseOverlayMenus();
         canvas.gameObject.SetActive(false);
-        choicePanel.SetActive(false);
         loadingScreen.SetActive(true);
         StartCoroutine(MuteMusic(1.5f));
         loadPromptText.text = "Loading... Main Menu";
@@ -1828,6 +1875,7 @@ public class GameMaster : MonoBehaviour
     /// <summary>Delete pieces and load .gsdat; <paramref name="importTilemap"/> false when only game pieces change.</summary>
     public IEnumerator ReloadMapPieces(string mapType, int mapNum, int mapVersion, bool importTilemap)
     {
+        CloseOverlayMenus();
         yield return masterGrid.DeleteAllGamePieces();
         yield return null;
 
@@ -1843,6 +1891,8 @@ public class GameMaster : MonoBehaviour
     /// <summary>Sequence loadMap step: no-op when the requested map is already loaded.</summary>
     public IEnumerator EnsureMapLoadedForSequence(string mapType, int mapNum, int mapVersion)
     {
+        CloseOverlayMenus();
+
         int version = mapVersion > 0 ? mapVersion : 1;
         MatchSettings.GetMapLoadParameters(out string currentType, out int currentNum, out int currentVersion);
         if (MapsMatch(currentType, currentNum, currentVersion, mapType, mapNum, version))
@@ -1882,16 +1932,11 @@ public class GameMaster : MonoBehaviour
         bool sameMap = MapsMatch(previousMapType, previousMapNum, previousMapVersion, mapType, mapNum, mapVersion);
 
         isGameComplete = false;
-        endTurnConfirmCard.SetActive(false);
-        HideChoicePanel();
+        CloseOverlayMenus();
 
         if (sequenceManager != null)
         {
             sequenceManager.PrepareForTutorialRestart();
-        }
-
-        if (sequenceManager != null)
-        {
             sequenceManager.HideCompletionPanel();
         }
 

@@ -71,26 +71,13 @@
       "group": "3 · Sentus rules",
       "sequenceResourcePath": "Sequences/tutorial_sentus",
       "scenarioId": "tutorial_sentus",
-      "nextScenarioId": "tutorial_outro",
+      "nextScenarioId": "",
       "title": "Sentus faction",
-      "notes": "Blacksmith, portals, BISMUTH defense",
+      "notes": "Blacksmith, portals, BISMUTH defense; curriculum closing encouragement",
       "mapType": "tutor",
       "mapNum": 7,
       "mapVersion": 1,
       "progenys": [2, 2],
-      "playerIsCpu": [0, 0]
-    },
-    {
-      "group": "Wrap-up",
-      "sequenceResourcePath": "Sequences/tutorial_outro",
-      "scenarioId": "tutorial_outro",
-      "nextScenarioId": "",
-      "title": "Ready for combat",
-      "notes": "Closing encouragement",
-      "mapType": "tutor",
-      "mapNum": 1,
-      "mapVersion": 1,
-      "progenys": [0, 0],
       "playerIsCpu": [0, 0]
     }
   ],
@@ -105,6 +92,17 @@
       "mapVersion": 1,
       "progenys": [0, 0],
       "playerIsCpu": [0, 1]
+    },
+    {
+      "scenarioId": "tutorial_outro",
+      "sequenceResourcePath": "Sequences/tutorial_outro",
+      "title": "Ready for combat",
+      "notes": "Legacy wrap-up sequence; content now appended to tutorial_sentus",
+      "mapType": "tutor",
+      "mapNum": 1,
+      "mapVersion": 1,
+      "progenys": [0, 0],
+      "playerIsCpu": [0, 0]
     }
   ]
 }

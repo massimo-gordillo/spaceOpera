@@ -20,7 +20,7 @@
     {
       "id": "camera_bismuth_cluster",
       "type": "cameraMove",
-      "target": { "x": 5, "y": 5 },
+      "target": { "x": 5, "y": 4 },
       "durationMs": 500
     },
     {
@@ -103,6 +103,13 @@
       "type": "dialogue",
       "speaker": "Tutorial",
       "text": "Well done! Hold the +3 ground, capture with Blacksmiths, and train more from your Portal.",
+      "waitForContinue": true
+    },
+    {
+      "id": "dlg_ready",
+      "type": "dialogue",
+      "speaker": "Tutorial",
+      "text": "<b>Ready for combat</b><page/>◦ You have the universal toolkit and each Progeny's identity.<page/>◦ Capture <b>BISMUTH</b>, outthink your opponent, and claim the sector.<page/>Go forth — the frontier waits.",
       "waitForContinue": true
     },
     {

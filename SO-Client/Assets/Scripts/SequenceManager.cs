@@ -54,8 +54,8 @@ public class SequenceManager : MonoBehaviour
     public string playTestSequenceResourcePathOverride = "";
 
     [Header("Tutorial — full curriculum playtest")]
-    [Tooltip("After each lesson completes, auto-load the next lesson without the completion panel. Only applies in tutorial matches.")]
-    public bool autoRunFullCurriculum = true;
+    [Tooltip("After each lesson completes, auto-load the next lesson without the completion panel. Leave off for player builds so Return to Menu / Next Tutorial is shown.")]
+    public bool autoRunFullCurriculum = false;
     [Tooltip("Seconds after lesson complete before loading next (0 = next frame).")]
     public float autoAdvanceDelaySeconds = 0.35f;
 
@@ -71,13 +71,17 @@ public class SequenceManager : MonoBehaviour
     public Transform uiGateScanRoot;
 
     [Header("Tutorial — completion UI (Inspector)")]
-    [Tooltip("Panel under SequenceGlobalCanvas. Wire Next → OnNextLessonClicked, Back → OnBackToTutorialsClicked.")]
+    [Tooltip("Button row under DialogContainer (bottom of the sequence dialog). Inactive by default. Wire Next Tutorial → OnNextLessonClicked, Return to Menu → OnBackToTutorialsClicked.")]
     public GameObject completionPanel;
     public Button nextLessonButton;
     public Button backToTutorialsButton;
+    [Tooltip("Obsolete — completion copy now uses sequenceDialogText. Safe to leave unassigned.")]
     public TMP_Text completionTitleText;
 
+    const float CompletionDialogBottomMargin = 52f;
+
     bool completionPanelVisible;
+    float dialogTextBottomMarginBeforeCompletion;
 
     private readonly Dictionary<string, BaseUnit> unitRefs = new Dictionary<string, BaseUnit>();
     private readonly Dictionary<string, BaseStructure> structureRefs = new Dictionary<string, BaseStructure>();
@@ -601,7 +605,7 @@ public class SequenceManager : MonoBehaviour
                 break;
 
             case "showTutorialComplete":
-                ShowTutorialComplete();
+                yield return ShowTutorialCompleteAndWait();
                 break;
 
             default:
@@ -632,17 +636,33 @@ public class SequenceManager : MonoBehaviour
         inputLocked = false;
         if (gameMaster != null)
         {
+            gameMaster.CloseOverlayMenus();
             gameMaster.SetTutorialMatchVictorySuppressed(false);
         }
     }
 
-    private void ShowTutorialComplete()
+    private IEnumerator ShowTutorialCompleteAndWait()
     {
         HandleSequenceComplete();
+
+        if (autoRunFullCurriculum)
+        {
+            yield break;
+        }
+
+        while (completionPanelVisible)
+        {
+            yield return null;
+        }
     }
 
     void HandleSequenceComplete()
     {
+        if (!string.IsNullOrWhiteSpace(MatchSettings.scenarioId))
+        {
+            SequenceCurriculum.MarkCompleted(MatchSettings.scenarioId);
+        }
+
         bool hasNext = SequenceCurriculum.TryGetNextScenarioId(MatchSettings.scenarioId, out string nextId);
 
         if (autoRunFullCurriculum)
@@ -663,15 +683,13 @@ public class SequenceManager : MonoBehaviour
 
         if (completionPanel == null)
         {
-            Debug.LogWarning("[SequenceManager] completionPanel not assigned.");
+            Debug.LogWarning("[SequenceManager] completionPanel (dialog button row) not assigned.");
             return;
         }
 
-        if (completionTitleText != null
-            && SequenceCurriculum.TryGetTrackForScenario(MatchSettings.scenarioId, out SequenceCurriculumTrackDto track))
-        {
-            completionTitleText.text = string.IsNullOrWhiteSpace(track.title) ? "Lesson complete" : track.title;
-        }
+        EndDialogContinueMode();
+        SetDialogArrowVisible(false);
+        PresentCompletionDialogText(hasNext, nextId);
 
         if (nextLessonButton != null)
         {
@@ -679,12 +697,51 @@ public class SequenceManager : MonoBehaviour
             nextLessonButton.interactable = hasNext;
         }
 
-        completionPanel.SetActive(true);
-        completionPanelVisible = true;
+        if (backToTutorialsButton != null)
+        {
+            backToTutorialsButton.gameObject.SetActive(true);
+            backToTutorialsButton.interactable = true;
+        }
+
         if (sequenceGlobalCanvas != null)
         {
             sequenceGlobalCanvas.SetActive(true);
         }
+
+        completionPanel.SetActive(true);
+        completionPanelVisible = true;
+    }
+
+    void PresentCompletionDialogText(bool hasNext, string nextScenarioId)
+    {
+        if (sequenceDialogText == null)
+        {
+            Debug.LogWarning("[SequenceManager] sequenceDialogText not assigned; cannot show completion copy in dialog.");
+            return;
+        }
+
+        string body;
+        if (hasNext
+            && SequenceCurriculum.TryGetTrackForScenario(nextScenarioId, out SequenceCurriculumTrackDto nextTrack)
+            && !string.IsNullOrWhiteSpace(nextTrack.title))
+        {
+            body = $"<b>Lesson complete</b>\n\nUp next: {nextTrack.title.Trim()}";
+        }
+        else
+        {
+            body = "<b>Tutorials complete</b>\n\nReturn to the menu when you're ready.";
+        }
+
+        EnsureDialogTextPaged();
+        sequenceDialogText.text = body;
+        sequenceDialogText.pageToDisplay = 1;
+        sequenceDialogText.maxVisibleCharacters = int.MaxValue;
+        sequenceDialogText.ForceMeshUpdate();
+
+        Vector4 margin = sequenceDialogText.margin;
+        dialogTextBottomMarginBeforeCompletion = margin.w;
+        margin.w = Mathf.Max(margin.w, CompletionDialogBottomMargin);
+        sequenceDialogText.margin = margin;
     }
 
     IEnumerator AutoAdvanceToNextLesson()
@@ -710,9 +767,32 @@ public class SequenceManager : MonoBehaviour
         {
             completionPanel.SetActive(false);
         }
+
+        if (sequenceDialogText != null)
+        {
+            Vector4 margin = sequenceDialogText.margin;
+            margin.w = dialogTextBottomMarginBeforeCompletion;
+            sequenceDialogText.margin = margin;
+        }
+
+        SetDialogArrowVisible(true);
     }
 
-    /// <summary>Wire Next Lesson button On Click in Inspector.</summary>
+    void SetDialogArrowVisible(bool visible)
+    {
+        if (sequenceGlobalCanvas == null)
+        {
+            return;
+        }
+
+        Transform dialogArrow = sequenceGlobalCanvas.transform.Find("Dialog Arrow");
+        if (dialogArrow != null)
+        {
+            dialogArrow.gameObject.SetActive(visible);
+        }
+    }
+
+    /// <summary>Wire Next Tutorial button On Click in Inspector.</summary>
     public void OnNextLessonClicked()
     {
         if (!SequenceCurriculum.TryGetNextScenarioId(MatchSettings.scenarioId, out string nextScenarioId))
@@ -727,7 +807,7 @@ public class SequenceManager : MonoBehaviour
         }
     }
 
-    /// <summary>Wire Back to Tutorials button On Click in Inspector.</summary>
+    /// <summary>Wire Return to Menu button On Click in Inspector.</summary>
     public void OnBackToTutorialsClicked()
     {
         HideCompletionPanel();
