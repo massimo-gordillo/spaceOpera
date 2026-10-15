@@ -3,9 +3,28 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 public class CameraManager : MonoBehaviour
 {
+    [Header("Zoom")]
+    [Tooltip("Orthographic sizes for zoom levels 1-3 (index 0 = level 1 = default/closest). Level 4 is computed to fit the whole map.")]
+    public float[] zoomLevelOrthoSizes = { 4.5f, 5.5f, 6.5f };
+    [Tooltip("Extra world units of margin around the grid when fully zoomed out (level 4).")]
+    public float fullMapZoomPadding = 1f;
+    [Tooltip("Seconds to tween between zoom levels.")]
+    public float zoomTweenDuration = 0.25f;
+    [Tooltip("Zoom In (+) button; disabled while at level 1. Wire On Click -> CameraManager.ZoomIn.")]
+    public Button zoomInButton;
+    [Tooltip("Zoom Out (-) button; disabled while at level 4. Wire On Click -> CameraManager.ZoomOut.")]
+    public Button zoomOutButton;
+
+    public const int FullMapZoomLevel = 4;
+    private int currentZoomLevel = 1;
+    private Coroutine activeZoomCoroutine;
+    public int CurrentZoomLevel => currentZoomLevel;
+    public bool IsFullMapZoom => currentZoomLevel == FullMapZoomLevel;
+
     private Vector3 dragOrigin;
     private bool isDragging = false;
     private bool isMouseDownOnClickableObject = false;
@@ -62,9 +81,15 @@ public class CameraManager : MonoBehaviour
         }
 
         RefreshGridBoundsFromMasterGrid();
-        if (gameMaster != null && gameMaster.choicePanel != null && cam != null)
+        ResetZoomImmediate();
+    }
+
+    private void RefreshMenuWidth()
+    {
+        Camera activeCamera = GetActiveCamera();
+        if (gameMaster != null && gameMaster.choicePanel != null && activeCamera != null)
         {
-            menuWidth = gameMaster.choicePanel.GetComponent<RectTransform>().rect.width * cam.orthographicSize * 2 / Screen.height;
+            menuWidth = gameMaster.choicePanel.GetComponent<RectTransform>().rect.width * activeCamera.orthographicSize * 2 / Screen.height;
         }
     }
 
@@ -88,7 +113,160 @@ public class CameraManager : MonoBehaviour
         {
             gridMax = new Vector2(gridWidth + 1, gridHeight + 1);
         }
+
+        // A (re)loaded map always starts at the default zoom.
+        ResetZoomImmediate();
     }
+
+    #region Zoom
+
+    /// <summary>Inspector hook: Zoom In (+) button.</summary>
+    public void ZoomIn()
+    {
+        SetZoomLevel(currentZoomLevel - 1);
+    }
+
+    /// <summary>Inspector hook: Zoom Out (-) button.</summary>
+    public void ZoomOut()
+    {
+        SetZoomLevel(currentZoomLevel + 1);
+    }
+
+    /// <summary>
+    /// Tweens the camera to the given zoom level (1 = closest/default, 4 = whole map).
+    /// If focusWorldPos is provided the camera also pans to center on it; level 4 always centers on the grid.
+    /// </summary>
+    public void SetZoomLevel(int level, Vector2? focusWorldPos = null)
+    {
+        level = Mathf.Clamp(level, 1, FullMapZoomLevel);
+        Camera activeCamera = GetActiveCamera();
+        if (activeCamera == null)
+        {
+            return;
+        }
+
+        currentZoomLevel = level;
+        float targetSize = GetOrthoSizeForLevel(level);
+
+        Vector3? targetPos = null;
+        if (level == FullMapZoomLevel)
+        {
+            targetPos = GetGridCenter();
+        }
+        else if (focusWorldPos.HasValue)
+        {
+            targetPos = focusWorldPos.Value;
+        }
+
+        if (activeZoomCoroutine != null)
+        {
+            StopCoroutine(activeZoomCoroutine);
+        }
+        if (targetPos.HasValue)
+        {
+            StopActiveMove();
+            ClearFollowTarget();
+        }
+        isSnappingBack = false;
+        UpdateZoomButtons();
+        activeZoomCoroutine = StartCoroutine(ZoomRoutine(targetSize, targetPos, zoomTweenDuration));
+    }
+
+    private void ResetZoomImmediate()
+    {
+        if (activeZoomCoroutine != null)
+        {
+            StopCoroutine(activeZoomCoroutine);
+            activeZoomCoroutine = null;
+        }
+        currentZoomLevel = 1;
+        Camera activeCamera = GetActiveCamera();
+        if (activeCamera != null)
+        {
+            activeCamera.orthographicSize = GetOrthoSizeForLevel(1);
+        }
+        RefreshMenuWidth();
+        UpdateZoomButtons();
+    }
+
+    private float GetOrthoSizeForLevel(int level)
+    {
+        if (level >= FullMapZoomLevel)
+        {
+            Camera activeCamera = GetActiveCamera();
+            float aspect = activeCamera != null ? activeCamera.aspect : 1f;
+            float halfGridHeight = (gridMax.y - gridMin.y) / 2f;
+            float halfGridWidth = (gridMax.x - gridMin.x) / 2f;
+            float fitSize = Mathf.Max(halfGridHeight, halfGridWidth / Mathf.Max(aspect, 0.01f)) + fullMapZoomPadding;
+            // Never let "whole map" be closer than level 3.
+            return Mathf.Max(fitSize, GetOrthoSizeForLevel(FullMapZoomLevel - 1));
+        }
+
+        if (zoomLevelOrthoSizes == null || zoomLevelOrthoSizes.Length == 0)
+        {
+            return 4.5f;
+        }
+        int index = Mathf.Clamp(level - 1, 0, zoomLevelOrthoSizes.Length - 1);
+        return zoomLevelOrthoSizes[index];
+    }
+
+    private Vector2 GetGridCenter()
+    {
+        return new Vector2((gridMin.x + gridMax.x) / 2f, (gridMin.y + gridMax.y) / 2f);
+    }
+
+    private void UpdateZoomButtons()
+    {
+        if (zoomInButton != null)
+        {
+            zoomInButton.interactable = currentZoomLevel > 1;
+        }
+        if (zoomOutButton != null)
+        {
+            zoomOutButton.interactable = currentZoomLevel < FullMapZoomLevel;
+        }
+    }
+
+    private IEnumerator ZoomRoutine(float targetSize, Vector3? targetPos, float duration)
+    {
+        Camera activeCamera = GetActiveCamera();
+        Transform cameraTransform = GetCameraTransform();
+        float startSize = activeCamera.orthographicSize;
+        Vector3 startPos = cameraTransform.position;
+        Vector3 endPos = targetPos.HasValue
+            ? new Vector3(targetPos.Value.x, targetPos.Value.y, startPos.z)
+            : startPos;
+        float elapsed = 0f;
+        float tweenDuration = Mathf.Max(duration, 0.01f);
+
+        while (elapsed < tweenDuration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / tweenDuration);
+            float curvedT = 0.5f * (1 - Mathf.Cos(t * Mathf.PI));
+            activeCamera.orthographicSize = Mathf.Lerp(startSize, targetSize, curvedT);
+            if (targetPos.HasValue)
+            {
+                cameraTransform.position = Vector3.Lerp(startPos, endPos, curvedT);
+            }
+            RefreshMenuWidth();
+            ApplyCameraBounds();
+            yield return null;
+        }
+
+        activeCamera.orthographicSize = targetSize;
+        if (targetPos.HasValue)
+        {
+            cameraTransform.position = endPos;
+        }
+        RefreshMenuWidth();
+        ApplyCameraBounds();
+        snapBackTarget = cameraTransform.position;
+        isSnappingBack = false;
+        activeZoomCoroutine = null;
+    }
+
+    #endregion
 
     private Camera GetActiveCamera()
     {
@@ -222,7 +400,10 @@ public class CameraManager : MonoBehaviour
 
             isDragging = false;
             isMouseDownOnClickableObject = false;
-            StartSnapBack();
+            if (activeZoomCoroutine == null)
+            {
+                StartSnapBack();
+            }
         }
 
         if (isSnappingBack)
@@ -321,22 +502,35 @@ public class CameraManager : MonoBehaviour
         Vector3 clampedPosition = cameraTransform.position;
         float camHeight = activeCamera.orthographicSize;
         float camWidth = camHeight * activeCamera.aspect;
-        isMenuDisplayed = gameMaster.choicePanel.gameObject.activeSelf;
+        isMenuDisplayed = gameMaster != null && gameMaster.choicePanel != null && gameMaster.choicePanel.gameObject.activeSelf;
         float rightBoundaryOffset = isMenuDisplayed ? boundaryOffset + menuWidth : boundaryOffset;
 
-        clampedPosition.x = Mathf.Clamp(
+        clampedPosition.x = ClampAxisOrCenter(
             clampedPosition.x,
             gridMin.x + camWidth - boundaryOffset - softBoundaryPadding,
             gridMax.x - camWidth + rightBoundaryOffset + softBoundaryPadding
         );
 
-        clampedPosition.y = Mathf.Clamp(
+        clampedPosition.y = ClampAxisOrCenter(
             clampedPosition.y,
             gridMin.y + camHeight - boundaryOffset - softBoundaryPadding,
             gridMax.y - camHeight + boundaryOffset + softBoundaryPadding
         );
 
         cameraTransform.position = clampedPosition;
+    }
+
+    /// <summary>
+    /// Clamps value to [min, max]. When the camera view is larger than the allowed range
+    /// (min > max, e.g. fully zoomed out), pins the axis to the midpoint instead.
+    /// </summary>
+    private static float ClampAxisOrCenter(float value, float min, float max)
+    {
+        if (min > max)
+        {
+            return (min + max) / 2f;
+        }
+        return Mathf.Clamp(value, min, max);
     }
 
     /*[SerializeField] public float minVisiblePadding = 2f; // how much of the grid must always remain visible
@@ -403,8 +597,9 @@ public class CameraManager : MonoBehaviour
         float camHeight = activeCamera.orthographicSize;
         float camWidth = camHeight * activeCamera.aspect;
 
-        isMenuDisplayed = gameMaster.choicePanel.gameObject.activeSelf;
-        float rawMenuWidth = gameMaster.choicePanel.GetComponent<RectTransform>().rect.width;
+        bool hasChoicePanel = gameMaster != null && gameMaster.choicePanel != null;
+        isMenuDisplayed = hasChoicePanel && gameMaster.choicePanel.gameObject.activeSelf;
+        float rawMenuWidth = hasChoicePanel ? gameMaster.choicePanel.GetComponent<RectTransform>().rect.width : 0f;
         float screenUnitsPerPixel = activeCamera.orthographicSize * 2 / Screen.height;
         float menuWidthWorldUnits = rawMenuWidth * screenUnitsPerPixel;
 
@@ -471,6 +666,15 @@ public class CameraManager : MonoBehaviour
 
     private void HandleObjectClick(ClickableObject clickableObject)
     {
+        // Fully zoomed out: tapping a unit/structure zooms to level 3 centered on it instead of selecting it.
+        if (IsFullMapZoom
+            && clickableObject is StaticSprite sprite
+            && (sprite.parentComponentBaseUnit != null || sprite.parentComponentBaseStructure != null))
+        {
+            SetZoomLevel(FullMapZoomLevel - 1, (Vector2)clickableObject.transform.position);
+            return;
+        }
+
         clickableObject.HandleClick();
         Camera activeCamera = GetActiveCamera();
         Transform cameraTransform = GetCameraTransform();
