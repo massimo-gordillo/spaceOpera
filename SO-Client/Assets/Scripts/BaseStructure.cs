@@ -129,6 +129,10 @@ public class BaseStructure : MonoBehaviour
     public void SetCaptureSpritesAndColor()
     {
         byte progeny = gameMaster.GetPlayerProgeny((byte)playerControl);
+        // Player 0 is normally unclaimed (neutral art). When MatchSettings.neutralProgeny is set
+        // (tutorial showcase), treat player-0 pieces as owned for art/tint.
+        bool showOwnedArt = playerControl != 0
+            || (playerControl == 0 && MatchSettings.neutralProgeny >= 0);
 /*        if (structureType == 0 && playerControl != 0)
         {
             Debug.Log($"Setting capture sprite for player {playerControl}, progeny: {progeny}, master grid says: {gameMaster.GetPlayerProgeny(playerControl)}");
@@ -136,7 +140,7 @@ public class BaseStructure : MonoBehaviour
         TurnOffCaptureSprites();
         /*        if (structureType == 0)
                     SetColor(neutralSpriteFill);*/
-        if (playerControl != 0)
+        if (showOwnedArt)
         {
             if (structureType != 5) {
                 if (progeny == 0)

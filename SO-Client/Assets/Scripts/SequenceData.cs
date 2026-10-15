@@ -90,6 +90,12 @@ public class SequenceStepDto
     public string mapType;
     public int mapNum;
     public int mapVersion = 1;
+
+    // setPieceFillColor — RGB 0–255 for the active fill sprite on target piece(s)
+    public int colorR = 255;
+    public int colorG = 255;
+    public int colorB = 255;
+    public int colorA = 255;
 }
 
 [Serializable]
@@ -276,6 +282,9 @@ public class SequenceCurriculumTrackDto
     public int mapVersion = 1;
     public int[] progenys;
     public int[] playerIsCpu;
+    /// <summary>When true, <see cref="neutralProgeny"/> is applied to player 0 for showcase art.</summary>
+    public bool hasNeutralProgeny;
+    public int neutralProgeny;
 }
 
 /// <summary>Loads tutorial_curriculum_manifest.json (course order, next lesson, menu copy).</summary>
@@ -387,7 +396,12 @@ public static class SequenceCurriculum
 
         MatchSettings.SetNumPlayers(2);
         MatchSettings.SetPlayerColours();
+        MatchSettings.neutralProgeny = -1;
         ApplyPlayerMatchProfile(track.progenys, track.playerIsCpu);
+        if (track.hasNeutralProgeny)
+        {
+            MatchSettings.neutralProgeny = track.neutralProgeny;
+        }
 
         string sequencePath = string.IsNullOrWhiteSpace(sequenceResourcePathOverride)
             ? track.sequenceResourcePath

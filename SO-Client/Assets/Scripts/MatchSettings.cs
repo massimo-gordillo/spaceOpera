@@ -36,6 +36,12 @@ public static class MatchSettings {
     /// <summary>When true, Menu scene opens the tutorial page on load (Back to tutorials from Game scene).</summary>
     public static bool openTutorialMenuOnLoad;
 
+    /// <summary>
+    /// When &gt;= 0, player 0 (neutral) uses this progeny for structure art and keeps <see cref="playerColors"/>[0] as its tint.
+    /// Used for tutorial showcases; -1 means normal unclaimed neutral.
+    /// </summary>
+    public static int neutralProgeny = -1;
+
     static public void SetNumPlayers(int numPlayers)
     {
         MatchSettings.numPlayers = numPlayers;
@@ -80,6 +86,7 @@ public static class MatchSettings {
         matchMapNum = 0;
         matchMapVersion = 0;
         openTutorialMenuOnLoad = false;
+        neutralProgeny = -1;
     }
 
     /// <summary>

@@ -8,12 +8,14 @@
       "scenarioId": "tutorial_universal_intro",
       "nextScenarioId": "tutorial_universal_movement_combat",
       "title": "Introduction",
-      "notes": "Welcome, grid, three Progeny overview",
+      "notes": "Welcome, grid, three Progeny showcase (Ertrian / Virix / Sentus columns)",
       "mapType": "tutor",
-      "mapNum": 1,
+      "mapNum": 8,
       "mapVersion": 1,
-      "progenys": [0, 0],
-      "playerIsCpu": [0, 0]
+      "progenys": [0, 1],
+      "playerIsCpu": [0, 0],
+      "hasNeutralProgeny": true,
+      "neutralProgeny": 2
     },
     {
       "group": "1 · Universal rules",

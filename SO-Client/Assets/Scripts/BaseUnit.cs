@@ -510,12 +510,24 @@ public class BaseUnit : MonoBehaviour
                 tutorialHighlightCoroutine = null;
             }
 
-            if (spriteContainer != null)
+            if (tutorialHighlightFillRestore.HasValue)
+            {
+                SpriteRenderer fill = spriteFillSR != null ? spriteFillSR : spriteContainer?.fillSR;
+                if (fill != null)
+                {
+                    fill.color = tutorialHighlightFillRestore.Value;
+                }
+
+                tutorialHighlightFillRestore = null;
+            }
+            else if (spriteContainer != null)
             {
                 spriteContainer.SetColor(playerControl, nonExhausted, false);
             }
         }
     }
+
+    Color? tutorialHighlightFillRestore;
 
     IEnumerator TutorialHighlightFillFlashCoroutine()
     {
@@ -526,9 +538,14 @@ public class BaseUnit : MonoBehaviour
             yield break;
         }
 
+        if (!tutorialHighlightFillRestore.HasValue)
+        {
+            tutorialHighlightFillRestore = fill.color;
+        }
+
         while (true)
         {
-            Color baseFill = fill.color;
+            Color baseFill = tutorialHighlightFillRestore ?? fill.color;
             for (int flash = 0; flash < TutorialHighlightFlashCount; flash++)
             {
                 fill.color = Color.white;
@@ -537,14 +554,9 @@ public class BaseUnit : MonoBehaviour
                 yield return new WaitForSeconds(TutorialHighlightFlashStepSeconds);
             }
 
-            if (spriteContainer != null)
-            {
-                spriteContainer.SetColor(playerControl, nonExhausted, false);
-            }
-            else
-            {
-                fill.color = baseFill;
-            }
+            // Restore the pre-flash fill (do not SetColor — player 0 is "untinted" and would go white,
+            // wiping sequence setPieceFillColor / other custom fills).
+            fill.color = baseFill;
 
             yield return new WaitForSeconds(TutorialHighlightLoopPauseSeconds);
         }

@@ -71,10 +71,11 @@ public class SequenceManager : MonoBehaviour
     public Transform uiGateScanRoot;
 
     [Header("Tutorial — completion UI (Inspector)")]
-    [Tooltip("Button row under DialogContainer (bottom of the sequence dialog). Inactive by default. Wire Next Tutorial → OnNextLessonClicked, Return to Menu → OnBackToTutorialsClicked.")]
+    [Tooltip("Button row under DialogContainer (bottom of the sequence dialog). Inactive by default. Wire Next Tutorial → OnNextLessonClicked, Return to Menu → OnBackToTutorialsClicked, Replay Tutorial → OnReplayTutorialClicked.")]
     public GameObject completionPanel;
     public Button nextLessonButton;
     public Button backToTutorialsButton;
+    public Button replayTutorialButton;
     [Tooltip("Obsolete — completion copy now uses sequenceDialogText. Safe to leave unassigned.")]
     public TMP_Text completionTitleText;
 
@@ -125,6 +126,20 @@ public class SequenceManager : MonoBehaviour
     private bool waitingForDialogContinue;
     /// <summary>Player chose Skip dialog — exits the remainder of the current sequence cleanly.</summary>
     private bool sequenceSkippedRequested;
+
+    enum LessonDialogTapGuard
+    {
+        Off,
+        WaitForPointerRelease,
+        WaitForNewPress,
+        Pressed
+    }
+
+    /// <summary>
+    /// Next Tutorial / Replay click is delivered again when the next lesson turns on the full-screen
+    /// tap catcher. Ignore that click until the pointer has fully released and the player presses again.
+    /// </summary>
+    LessonDialogTapGuard lessonDialogTapGuard;
 
     /// <remarks>Dialogue continue blocks all input; guided clicks allow world pickers through CameraManager.</remarks>
     public bool SuppressNonDialogueGameplayInput()
@@ -177,6 +192,32 @@ public class SequenceManager : MonoBehaviour
         RefreshSkipDialogButton();
     }
 
+    void Update()
+    {
+        if (lessonDialogTapGuard == LessonDialogTapGuard.Off)
+        {
+            return;
+        }
+
+        // Runs before EventSystem (script order -200), so a real press is visible before its On Click.
+        if (lessonDialogTapGuard == LessonDialogTapGuard.WaitForPointerRelease)
+        {
+            if (!PrimaryPointerBusyThisFrame())
+            {
+                lessonDialogTapGuard = LessonDialogTapGuard.WaitForNewPress;
+            }
+
+            return;
+        }
+
+        if (lessonDialogTapGuard == LessonDialogTapGuard.WaitForNewPress
+            && waitingForDialogContinue
+            && PrimaryPointerPressedThisFrame())
+        {
+            lessonDialogTapGuard = LessonDialogTapGuard.Pressed;
+        }
+    }
+
     /// <summary>Runs an optional leading loadMap step before gameplay / StartTurn.</summary>
     public IEnumerator EnsureSequenceMapReady(string resourcePath)
     {
@@ -222,6 +263,7 @@ public class SequenceManager : MonoBehaviour
         }
 
         RebuildMapPieceRefs();
+        EnsureSequenceDialogOpen();
 
         string path = MatchSettings.GetIntroSequenceResourcePath();
         if (string.IsNullOrWhiteSpace(path))
@@ -446,6 +488,7 @@ public class SequenceManager : MonoBehaviour
 
         sequenceSkippedRequested = false;
         isRunningSequence = true;
+        EnsureSequenceDialogOpen();
         if (gameMaster != null && MatchSettings.gameMode == MatchSettings.MatchGameMode.Tutorial)
         {
             gameMaster.SetTutorialMatchVictorySuppressed(false);
@@ -549,6 +592,10 @@ public class SequenceManager : MonoBehaviour
 
             case "setPlayerResources":
                 ExecuteSetPlayerResources(stepIndex, step);
+                break;
+
+            case "setPieceFillColor":
+                yield return ExecuteSetPieceFillColor(stepIndex, step);
                 break;
 
             case "loadMap":
@@ -703,6 +750,12 @@ public class SequenceManager : MonoBehaviour
             backToTutorialsButton.interactable = true;
         }
 
+        if (replayTutorialButton != null)
+        {
+            replayTutorialButton.gameObject.SetActive(true);
+            replayTutorialButton.interactable = true;
+        }
+
         if (sequenceGlobalCanvas != null)
         {
             sequenceGlobalCanvas.SetActive(true);
@@ -800,6 +853,7 @@ public class SequenceManager : MonoBehaviour
             return;
         }
 
+        lessonDialogTapGuard = LessonDialogTapGuard.WaitForPointerRelease;
         HideCompletionPanel();
         if (gameMaster != null)
         {
@@ -815,6 +869,24 @@ public class SequenceManager : MonoBehaviour
         if (gameMaster != null)
         {
             gameMaster.LoadMainMenuScreen();
+        }
+    }
+
+    /// <summary>Wire Replay Tutorial button On Click in Inspector. Restarts the lesson that just finished.</summary>
+    public void OnReplayTutorialClicked()
+    {
+        string scenarioId = MatchSettings.scenarioId;
+        if (string.IsNullOrWhiteSpace(scenarioId))
+        {
+            Debug.LogWarning("[SequenceManager] Replay Tutorial clicked with no current scenario.");
+            return;
+        }
+
+        lessonDialogTapGuard = LessonDialogTapGuard.WaitForPointerRelease;
+        HideCompletionPanel();
+        if (gameMaster != null)
+        {
+            gameMaster.StartCoroutine(gameMaster.RestartTutorialScenario(scenarioId));
         }
     }
 
@@ -1439,6 +1511,142 @@ public class SequenceManager : MonoBehaviour
         Debug.Log($"[SequenceManager] setPlayerResources player={player} resources={step.resources}");
     }
 
+    /// <summary>
+    /// Sets fill color on the active StaticSprite of one or more units/structures (by sequenceId).
+    /// Waits for structure WaitedSetColour and unit Start/ApplyInitialPlayerVisuals, then applies twice
+    /// so late Start() colour resets cannot leave player-0 units white.
+    /// </summary>
+    private IEnumerator ExecuteSetPieceFillColor(int stepIndex, SequenceStepDto step)
+    {
+        // Structures: WaitedSetColour. Units: BaseUnit.Start → ApplyInitialPlayerVisuals (player 0 → white).
+        yield return null;
+        yield return null;
+
+        Color fillColor = new Color32(
+            (byte)Mathf.Clamp(step.colorR, 0, 255),
+            (byte)Mathf.Clamp(step.colorG, 0, 255),
+            (byte)Mathf.Clamp(step.colorB, 0, 255),
+            (byte)Mathf.Clamp(step.colorA, 0, 255));
+
+        List<TargetDto> targets = CollectFillColorTargets(step);
+        if (targets.Count == 0)
+        {
+            LogStepError(stepIndex, "setPieceFillColor missing target(s).");
+            yield break;
+        }
+
+        RebuildMapPieceRefs();
+        ApplyPieceFillColors(stepIndex, targets, fillColor);
+
+        // Re-apply after another frame in case unit Start ran after the first pass.
+        yield return null;
+        RebuildMapPieceRefs();
+        ApplyPieceFillColors(stepIndex, targets, fillColor);
+    }
+
+    static List<TargetDto> CollectFillColorTargets(SequenceStepDto step)
+    {
+        List<TargetDto> targets = new List<TargetDto>();
+        if (step.targets != null && step.targets.Count > 0)
+        {
+            targets.AddRange(step.targets);
+        }
+        else if (step.target != null)
+        {
+            targets.Add(step.target);
+        }
+        else if (!string.IsNullOrWhiteSpace(step.unitId))
+        {
+            targets.Add(new TargetDto { unitId = step.unitId });
+        }
+        else if (!string.IsNullOrWhiteSpace(step.structureId))
+        {
+            targets.Add(new TargetDto { structureId = step.structureId });
+        }
+
+        return targets;
+    }
+
+    void ApplyPieceFillColors(int stepIndex, List<TargetDto> targets, Color fillColor)
+    {
+        for (int i = 0; i < targets.Count; i++)
+        {
+            TargetDto target = targets[i];
+            if (target == null)
+            {
+                continue;
+            }
+
+            if (!string.IsNullOrWhiteSpace(target.unitId))
+            {
+                if (TryResolveUnitBySequenceId(target.unitId, out BaseUnit unit))
+                {
+                    ApplyUnitFillColor(unit, fillColor);
+                }
+                else
+                {
+                    LogStepError(stepIndex, $"setPieceFillColor could not resolve unit '{target.unitId}'.");
+                }
+
+                continue;
+            }
+
+            if (!string.IsNullOrWhiteSpace(target.structureId))
+            {
+                if (TryResolveStructureBySequenceId(target.structureId, out BaseStructure structure))
+                {
+                    ApplyStructureFillColor(structure, fillColor);
+                }
+                else
+                {
+                    LogStepError(stepIndex, $"setPieceFillColor could not resolve structure '{target.structureId}'.");
+                }
+            }
+        }
+    }
+
+    static void ApplyUnitFillColor(BaseUnit unit, Color fillColor)
+    {
+        if (unit == null)
+        {
+            return;
+        }
+
+        if (unit.spriteContainer != null)
+        {
+            unit.spriteContainer.SetFillColor(fillColor);
+        }
+
+        // Some prefabs expose the fill renderer on the unit as well as StaticSprite.
+        if (unit.spriteFillSR != null)
+        {
+            unit.spriteFillSR.color = fillColor;
+        }
+    }
+
+    static void ApplyStructureFillColor(BaseStructure structure, Color fillColor)
+    {
+        if (structure is Structure_Command command)
+        {
+            if (command.lowerSpriteContainer != null)
+            {
+                command.lowerSpriteContainer.SetFillColor(fillColor);
+            }
+
+            if (command.upperSpriteContainer != null)
+            {
+                command.upperSpriteContainer.SetFillColor(fillColor);
+            }
+
+            return;
+        }
+
+        if (structure.TryGetActiveFillStaticSprite(out StaticSprite sprite))
+        {
+            sprite.SetFillColor(fillColor);
+        }
+    }
+
     private IEnumerator WaitForGameplayClick(
         int stepIndex,
         TargetDto expectedTarget,
@@ -1800,6 +2008,12 @@ public class SequenceManager : MonoBehaviour
             return;
         }
 
+        // One map highlight at a time (faction showcase tours, etc.).
+        if (enabled)
+        {
+            ClearMapPieceHighlights();
+        }
+
         if (!string.IsNullOrWhiteSpace(target.unitId) && TryResolveUnitBySequenceId(target.unitId, out BaseUnit unit))
         {
             ApplyUnitHighlight(unit, enabled);
@@ -2054,17 +2268,8 @@ public class SequenceManager : MonoBehaviour
         }
     }
 
-    private void ClearAllHighlights()
+    private void ClearMapPieceHighlights()
     {
-        foreach (string uiKey in new List<string>(highlightedUiTargets))
-        {
-            StopUiHighlight(uiKey);
-        }
-
-        highlightedUiTargets.Clear();
-        uiHighlightCoroutines.Clear();
-        uiHighlightTargets.Clear();
-
         foreach (BaseUnit unit in new List<BaseUnit>(highlightedUnits))
         {
             if (unit != null)
@@ -2095,6 +2300,20 @@ public class SequenceManager : MonoBehaviour
 
         highlightedMovementSquares.Clear();
         highlightedTilePos = null;
+    }
+
+    private void ClearAllHighlights()
+    {
+        foreach (string uiKey in new List<string>(highlightedUiTargets))
+        {
+            StopUiHighlight(uiKey);
+        }
+
+        highlightedUiTargets.Clear();
+        uiHighlightCoroutines.Clear();
+        uiHighlightTargets.Clear();
+
+        ClearMapPieceHighlights();
     }
 
     private BaseUnit ResolveUnit(SequenceStepDto step)
@@ -2400,8 +2619,39 @@ public class SequenceManager : MonoBehaviour
             return;
         }
 
+        if (lessonDialogTapGuard == LessonDialogTapGuard.WaitForPointerRelease
+            || lessonDialogTapGuard == LessonDialogTapGuard.WaitForNewPress)
+        {
+            Debug.Log("[SequenceManager] Ignored lesson-transition click on the next dialog.");
+            return;
+        }
+
+        if (lessonDialogTapGuard == LessonDialogTapGuard.Pressed)
+        {
+            lessonDialogTapGuard = LessonDialogTapGuard.Off;
+        }
+
         Debug.Log("[SequenceManager] Dialogue continue (tap).");
         dialogAdvanceSignalRaise?.Invoke();
+    }
+
+    static bool PrimaryPointerBusyThisFrame()
+    {
+        Pointer pointer = Pointer.current;
+        if (pointer == null)
+        {
+            return false;
+        }
+
+        return pointer.press.isPressed
+            || pointer.press.wasPressedThisFrame
+            || pointer.press.wasReleasedThisFrame;
+    }
+
+    static bool PrimaryPointerPressedThisFrame()
+    {
+        Pointer pointer = Pointer.current;
+        return pointer != null && pointer.press.wasPressedThisFrame;
     }
 
     private void BeginDialogContinueMode(Action raiseAdvanceSignal)
@@ -2431,6 +2681,12 @@ public class SequenceManager : MonoBehaviour
 
         if (dialogFullscreenTapBlocker != null)
         {
+            Button tapButton = dialogFullscreenTapBlocker.GetComponent<Button>();
+            if (tapButton != null)
+            {
+                tapButton.interactable = true;
+            }
+
             dialogFullscreenTapBlocker.transform.SetAsFirstSibling();
             dialogFullscreenTapBlocker.SetActive(true);
             RefreshSkipDialogButton();
@@ -2485,6 +2741,26 @@ public class SequenceManager : MonoBehaviour
         if (sequenceGlobalCanvas != null && sequenceGlobalCanvas.activeSelf && !completionPanelVisible)
         {
             sequenceGlobalCanvas.SetActive(false);
+        }
+    }
+
+    /// <summary>
+    /// Opens SequenceUIElements and DialogContainer so dialogue is ready as soon as a tutorial
+    /// (or any sequence) starts — including after TearDown closed the canvas between lessons.
+    /// </summary>
+    void EnsureSequenceDialogOpen()
+    {
+        if (sequenceGlobalCanvas == null)
+        {
+            return;
+        }
+
+        sequenceGlobalCanvas.SetActive(true);
+
+        Transform dialogContainer = sequenceGlobalCanvas.transform.Find("DialogContainer");
+        if (dialogContainer != null)
+        {
+            dialogContainer.gameObject.SetActive(true);
         }
     }
 

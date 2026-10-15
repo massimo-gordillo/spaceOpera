@@ -2,33 +2,50 @@
   "schemaVersion": 1,
   "sequenceId": "tutorial_universal_intro",
   "missionId": "tutorial_curriculum",
-  "description": "Introduction — welcome, battlefield grid, and the three Progeny.",
+  "description": "Introduction — welcome, battlefield grid, and a visual tour of the three Progeny.",
   "steps": [
     {
       "id": "load_map",
       "type": "loadMap",
       "mapType": "tutor",
-      "mapNum": 1,
+      "mapNum": 8,
       "mapVersion": 1
     },
     {
-      
       "id": "lock",
       "type": "setInputLock",
       "locked": true,
       "reason": "tutorial_universal_intro"
     },
     {
-      "id": "cameraFocus",
+      "id": "suppress_match_victory",
+      "type": "setMatchVictory",
+      "suppressMatchVictory": true
+    },
+    {
+      "id": "tint_sentus_gold",
+      "type": "setPieceFillColor",
+      "colorR": 212,
+      "colorG": 168,
+      "colorB": 48,
+      "targets": [
+        { "structureId": "sentus_command" },
+        { "structureId": "sentus_portal" },
+        { "structureId": "sentus_bismuth" },
+        { "unitId": "sentus_blacksmith" }
+      ]
+    },
+    {
+      "id": "camera_overview",
       "type": "cameraFocus",
-      "target": { "x": 5, "y": 4 },
+      "target": { "x": 6, "y": 5 },
       "durationMs": 400
     },
     {
       "id": "dlg_welcome",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "Welcome Commander, to <b>Tactica: A Space Opera</b>.<page/>Your goal is to conquer this frontier sector and control its <b>BISMUTH</b>.",
+      "text": "Welcome Commander, to <b>Tactica: A Space Opera</b>.<page/>Your goal is to conquer this frontier sector and control its <b>BISMUTH</b>.<page/>Build an army, defend your command structure, and crush any opposition.",
       "waitForContinue": true
     },
     {
@@ -39,10 +56,90 @@
       "waitForContinue": true
     },
     {
-      "id": "dlg_progeny",
+      "id": "dlg_progeny_overview",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "Three <b>PROGENY</b> fight for the <b>BISMUTH</b>:<page/>◦ <b>Ertrians</b> — human colonists powered by trade and industry.<page/>◦ <b>Virix</b> — a hive that grows where BISMUTH burns hot.<page/>◦ <b>Sentus</b> — a holy monarchy strengthened near sacred nodes.<page/>Each faction produces and fights differently. Universal tactics come first.",
+      "text": "Three <b>PROGENY</b> fight for the <b>BISMUTH</b>. Each column on this field shows one faction — command structure, production, captured BISMUTH, and their capture unit.<page/>Let's meet each of them.",
+      "waitForContinue": true
+    },
+    {
+      "id": "camera_ertrians",
+      "type": "cameraFocus",
+      "target": { "structureId": "ertrian_command" },
+      "durationMs": 500
+    },
+    {
+      "id": "highlight_ertrian_column",
+      "type": "highlightTarget",
+      "target": { "unitId": "ertrian_infantry" }
+    },
+    {
+      "id": "dlg_ertrians",
+      "type": "dialogue",
+      "speaker": "Tutorial",
+      "text": "<b>Ertrians</b> — human colonists powered by trade and industry.<page/>Their capture unit is the <b>Infantry</b>. They train ground forces from <b>Factories</b> and flyers from <b>Airports</b>.<page/>Captured <b>BISMUTH</b> funds their economy each turn. Protect the <b>command structure</b> — if it falls, the battle is lost.",
+      "waitForContinue": true
+    },
+    {
+      "id": "camera_virix",
+      "type": "cameraFocus",
+      "target": { "structureId": "virix_command" },
+      "durationMs": 500
+    },
+    {
+      "id": "highlight_virix_column",
+      "type": "highlightTarget",
+      "target": { "unitId": "virix_spore" }
+    },
+    {
+      "id": "dlg_virix",
+      "type": "dialogue",
+      "speaker": "Tutorial",
+      "text": "<b>Virix</b> — a hive that thrives where BISMUTH burns hot.<page/>Their capture unit is the flying <b>Spore</b>. Captured factories and airports bloom into <b>flowers</b>, and combat units are grown from captured <b>BISMUTH</b> itself.<page/>Their command structure anchors the hive — lose it and the colony collapses.",
+      "waitForContinue": true
+    },
+    {
+      "id": "camera_sentus",
+      "type": "cameraFocus",
+      "target": { "structureId": "sentus_command" },
+      "durationMs": 500
+    },
+    {
+      "id": "highlight_sentus_column",
+      "type": "highlightTarget",
+      "target": { "unitId": "sentus_blacksmith" }
+    },
+    {
+      "id": "dlg_sentus",
+      "type": "dialogue",
+      "speaker": "Tutorial",
+      "text": "<b>Sentus</b> — a holy monarchy strengthened near sacred nodes.<page/>Their capture unit is the armored <b>Blacksmith</b>. Every Sentus unit trains from the <b>Portal</b>. Captured <b>BISMUTH</b> both pays income and radiates defensive power.<page/>Guard the command structure — the crown falls with it.",
+      "waitForContinue": true
+    },
+    {
+      "id": "camera_resources",
+      "type": "cameraFocus",
+      "target": { "x": 6, "y": 2 },
+      "durationMs": 450
+    },
+    {
+      "id": "dlg_resource_units",
+      "type": "dialogue",
+      "speaker": "Tutorial",
+      "text": "Remember the three capture units by name:<page/>◦ <b>Infantry</b> — Ertrians<page/>◦ <b>Spore</b> — Virix<page/>◦ <b>Blacksmith</b> — Sentus<page/>Only these units can claim structures. Everything else is for fighting and holding ground.",
+      "waitForContinue": true
+    },
+    {
+      "id": "camera_wrap",
+      "type": "cameraFocus",
+      "target": { "x": 6, "y": 5 },
+      "durationMs": 400
+    },
+    {
+      "id": "dlg_wrap",
+      "type": "dialogue",
+      "speaker": "Tutorial",
+      "text": "Each Progeny produces and fights differently. You will learn those rules soon.<page/>First, the universal tactics that every Commander needs — movement, combat, capture, and production.",
       "waitForContinue": true
     },
     {

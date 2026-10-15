@@ -162,16 +162,14 @@ public class GameMaster : MonoBehaviour
             MatchSettings.SetNumPlayers(2);
             MatchSettings.SetPlayerColours();
             MatchSettings.isInit = true;
-
-            
-            SetPlayerColors(true);
-
         }
         else
         {
             numPlayers = 2;
-            SetPlayerColors(false);
         }
+
+        // Always copy from MatchSettings so tutorial showcase tints (e.g. player-0 gold) apply.
+        SetPlayerColors(true);
 
         SyncFromMatchSettings(allowManualCpuFallback: matchSettingsWereUnsetOnAwake);
         if (unitCosts == null)
@@ -1677,6 +1675,12 @@ public class GameMaster : MonoBehaviour
             Debug.LogWarning("[GameMaster] Progeny unset in MatchSettings, using inspector fallback.");
             playerProgeny[1] = inspectorInputProgenyPlayer1;
             playerProgeny[2] = inspectorInputProgenyPlayer2;
+        }
+
+        // Tutorial showcase: optional progeny for player 0 so neutral-owned pieces can show faction art.
+        if (MatchSettings.neutralProgeny >= 0)
+        {
+            playerProgeny[0] = (byte)MatchSettings.neutralProgeny;
         }
 
         if (CPU_isOn)
