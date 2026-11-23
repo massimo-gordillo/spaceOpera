@@ -1,0 +1,41 @@
+---
+description: Keep Unity visual layout in the Inspector; do not restyle UI from script
+alwaysApply: true
+---
+
+# No runtime visual formatting
+
+The user owns look and layout in the Inspector. Scripts set content and behavior. They do not restyle scene UI.
+
+## Do not assign from script
+
+Leave these as authored on the component:
+
+- `RectTransform` anchors, pivot, position, size, offsets
+- TMP margin, font size, alignment, color, overflow
+- `Image` / `Text` color, sprite layout
+- Layout group padding, spacing, child control, and `LayoutElement` sizes
+- `CanvasScaler` and other canvas layout settings
+
+Showing or hiding an object the user already placed is fine (`SetActive` on a wired panel). Changing how that object is sized or padded is not.
+
+## When a state needs different layout
+
+Do not branch layout in code (save a margin, grow a bottom inset, shrink a rect). Tell the user what to set in the Inspector: object path, component, and values. Wait for them to apply it.
+
+## Exceptions
+
+- Truly dynamic objects (`Instantiate` of units, list rows, pooled VFX) may size themselves to their content.
+- A runtime visual change is allowed only when the user explicitly asks for it.
+
+## Examples
+
+```csharp
+// ❌ BAD — completion step insets the dialog so text sits above the buttons
+Vector4 margin = sequenceDialogText.margin;
+margin.w = Mathf.Max(margin.w, 52f);
+sequenceDialogText.margin = margin;
+
+// ✅ GOOD — copy only; box size and margin stay as set on SequenceDialogText
+sequenceDialogText.text = body;
+```

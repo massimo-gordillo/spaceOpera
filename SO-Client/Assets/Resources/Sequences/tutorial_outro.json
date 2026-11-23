@@ -19,7 +19,8 @@
     },
     {
       "id": "complete",
-      "type": "showTutorialComplete"
+      "type": "showTutorialComplete",
+      "text": "<b>Tutorials complete</b>\n\nReturn to the menu when you're ready."
     },
     {
       "id": "unlock",

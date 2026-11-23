@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sequenceId": "tutorial_universal_intro",
   "missionId": "tutorial_curriculum",
-  "description": "Introduction — welcome, battlefield grid, and a visual tour of the three Progeny.",
+  "description": "Introduction, grid, three Progeny.",
   "steps": [
     {
       "id": "load_map",
@@ -36,6 +36,16 @@
       ]
     },
     {
+      "id": "tint_spore_red",
+      "type": "setPieceFillColor",
+      "colorR": 223,
+      "colorG": 32,
+      "colorB": 32,
+      "targets": [
+        { "unitId": "virix_spore" }
+      ]
+    },
+    {
       "id": "camera_overview",
       "type": "cameraFocus",
       "target": { "x": 6, "y": 5 },
@@ -45,21 +55,21 @@
       "id": "dlg_welcome",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "Welcome Commander, to <b>Tactica: A Space Opera</b>.<page/>Your goal is to conquer this frontier sector and control its <b>BISMUTH</b>.<page/>Build an army, defend your command structure, and crush any opposition.",
+      "text": "Hello Commander, and welcome to <b>Tactica: A Space Opera</b>.<page/>As our greatest military commander, your goal is to conquer this new space sector with its vast deposits of precious <b>BISMUTH</b>.<page/>You must build an army, mine the <b>BISMUTH</b>, and  crush any opposition.",
       "waitForContinue": true
     },
     {
       "id": "dlg_grid",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "Battles are fought on a grid of squares. Positioning, unit matchups, and terrain decide who wins.",
+      "text": "The game is played on a grid of squares. Your strategic use of positioning, unit matchups, and terrain will determine who controls the area.",
       "waitForContinue": true
     },
     {
       "id": "dlg_progeny_overview",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "Three <b>PROGENY</b> fight for the <b>BISMUTH</b>. Each column on this field shows one faction — command structure, production, captured BISMUTH, and their capture unit.<page/>Let's meet each of them.",
+      "text": "Three <b>PROGENY</b> fight for control of the <b>BISMUTH</b> for their unique purposes. <page/> Here you can preview them, their <b>CAPTURE UNIT</b>, production structures, and <b>COMMAND STRUCTURE</b>.",
       "waitForContinue": true
     },
     {
@@ -74,10 +84,36 @@
       "target": { "unitId": "ertrian_infantry" }
     },
     {
-      "id": "dlg_ertrians",
+      "id": "dlg_ertrians_intro",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "<b>Ertrians</b> — human colonists powered by trade and industry.<page/>Their capture unit is the <b>Infantry</b>. They train ground forces from <b>Factories</b> and flyers from <b>Airports</b>.<page/>Captured <b>BISMUTH</b> funds their economy each turn. Protect the <b>command structure</b> — if it falls, the battle is lost.",
+      "text": "The <b>ERTRIANS</b> are human colonists who have arrived to mine the bismuth.",
+      "waitForContinue": true
+    },
+    {
+      "id": "camera_ertrian_infantry",
+      "type": "cameraFocus",
+      "target": { "unitId": "ertrian_infantry" },
+      "durationMs": 500
+    },
+    {
+      "id": "dlg_ertrians_capture",
+      "type": "dialogue",
+      "speaker": "Tutorial",
+      "text": "The <b>Infantry</b> is their <b>CAPTURE UNIT</b>. CAPTURE UNITS are used to capture bismuth and other structures. <page/>The Ertians train ground forces from <b>Factories</b> and flying vehicles from <b>Airports</b>.<page/>They gain an additional income bonus for each Bismuth location they capture.",
+      "waitForContinue": true
+    },
+    {
+      "id": "camera_ertrian_command",
+      "type": "cameraFocus",
+      "target": { "structureId": "ertrian_command" },
+      "durationMs": 500
+    },
+    {
+      "id": "dlg_ertrians_command",
+      "type": "dialogue",
+      "speaker": "Tutorial",
+      "text": "Protect your <b>COMMAND STRUCTURE</b>. Capture your opponent's COMMAND STRUCTURE to win the game.",
       "waitForContinue": true
     },
     {
@@ -92,10 +128,36 @@
       "target": { "unitId": "virix_spore" }
     },
     {
-      "id": "dlg_virix",
+      "id": "dlg_virix_intro",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "<b>Virix</b> — a hive that thrives where BISMUTH burns hot.<page/>Their capture unit is the flying <b>Spore</b>. Captured factories and airports bloom into <b>flowers</b>, and combat units are grown from captured <b>BISMUTH</b> itself.<page/>Their command structure anchors the hive — lose it and the colony collapses.",
+      "text": "The <b>VIRIX</b> are an organic hivemind which breeds within Bismuth.",
+      "waitForContinue": true
+    },
+    {
+      "id": "camera_virix_spore",
+      "type": "cameraFocus",
+      "target": { "unitId": "virix_spore" },
+      "durationMs": 500
+    },
+    {
+      "id": "dlg_virix_capture",
+      "type": "dialogue",
+      "speaker": "Tutorial",
+      "text": "Their <b>CAPTURE UNIT</b> is the flying <b>Spore</b>. It will metamorphasize itself into a seed and then bloom over captured locations. <page/>Virix combat units are produced on your captured <b>BISMUTH</b> locations.<page/>Other captured production locations bloom into flowers, and produce new spores each turn.",
+      "waitForContinue": true
+    },
+    {
+      "id": "camera_virix_command",
+      "type": "cameraFocus",
+      "target": { "structureId": "virix_command" },
+      "durationMs": 500
+    },
+    {
+      "id": "dlg_virix_command",
+      "type": "dialogue",
+      "speaker": "Tutorial",
+      "text": "Protect the your <b>COMMAND STRUCTURE</b>, the carnivorous flower.",
       "waitForContinue": true
     },
     {
@@ -110,10 +172,66 @@
       "target": { "unitId": "sentus_blacksmith" }
     },
     {
-      "id": "dlg_sentus",
+      "id": "dlg_sentus_intro",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "<b>Sentus</b> — a holy monarchy strengthened near sacred nodes.<page/>Their capture unit is the armored <b>Blacksmith</b>. Every Sentus unit trains from the <b>Portal</b>. Captured <b>BISMUTH</b> both pays income and radiates defensive power.<page/>Guard the command structure — the crown falls with it.",
+      "text": "The <b>Sentus</b> are a religious monarchy and worship Bismuth. They are strengthened by it.",
+      "waitForContinue": true
+    },
+    {
+      "id": "camera_sentus_blacksmith",
+      "type": "cameraFocus",
+      "target": { "unitId": "sentus_blacksmith" },
+      "durationMs": 500
+    },
+    {
+      "id": "dlg_sentus_capture",
+      "type": "dialogue",
+      "speaker": "Tutorial",
+      "text": "Their <b>CAPTURE UNIT</b> is the armored <b>Blacksmith</b>.",
+      "waitForContinue": true
+    },
+    {
+      "id": "camera_sentus_portal",
+      "type": "cameraFocus",
+      "target": { "structureId": "sentus_portal" },
+      "durationMs": 500
+    },
+    {
+      "id": "clear_highlights",
+      "type": "clearHighlights"
+    },
+    {
+      "id": "dlg_sentus_portal",
+      "type": "dialogue",
+      "speaker": "Tutorial",
+      "text": "Every Sentus unit is produced from the <b>Portal</b>. <page/>Proximity to Bismuth increases a unit's defensive strength.",
+      "waitForContinue": true
+    },
+    {
+      "id": "camera_sentus_command",
+      "type": "cameraFocus",
+      "target": { "structureId": "sentus_command" },
+      "durationMs": 500
+    },
+    {
+      "id": "dlg_sentus_command",
+      "type": "dialogue",
+      "speaker": "Tutorial",
+      "text": "The King's Statue is their <b>COMMAND STRUCTURE</b> and they guard it with their lives.",
+      "waitForContinue": true
+    },
+    {
+      "id": "camera_resources_center",
+      "type": "cameraFocus",
+      "target": { "unitId": "virix_spore" },
+      "durationMs": 450
+    },
+    {
+      "id": "dlg_resource_units",
+      "type": "dialogue",
+      "speaker": "Tutorial",
+      "text": "Remember the three capture units:\n Ertrians: <b>Infantry</b>\n Virix: <b>Spore</b>\n Sentus: <b>Blacksmith</b>",
       "waitForContinue": true
     },
     {
@@ -126,7 +244,7 @@
       "id": "dlg_resource_units",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "Remember the three capture units by name:<page/>◦ <b>Infantry</b> — Ertrians<page/>◦ <b>Spore</b> — Virix<page/>◦ <b>Blacksmith</b> — Sentus<page/>Only these units can claim structures. Everything else is for fighting and holding ground.",
+      "text": "Only these units can capture Bismuth and other structures.",
       "waitForContinue": true
     },
     {
@@ -139,12 +257,13 @@
       "id": "dlg_wrap",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "Each Progeny produces and fights differently. You will learn those rules soon.<page/>First, the universal tactics that every Commander needs — movement, combat, capture, and production.",
+      "text": "You've completed the introductory progeny tutorial.<page/>Next you will learn movement and combat.",
       "waitForContinue": true
     },
     {
       "id": "complete",
-      "type": "showTutorialComplete"
+      "type": "showTutorialComplete",
+      "text": "<b>Lesson Complete</b>\nNext: Movement and Combat"
     },
     {
       "id": "unlock",

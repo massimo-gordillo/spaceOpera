@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sequenceId": "tutorial_sentus",
   "missionId": "tutorial_curriculum",
-  "description": "Sentus — blacksmith, portals, BISMUTH defense aura.",
+  "description": "The Sentus.",
   "steps": [
     {
       "id": "lock",
@@ -14,7 +14,7 @@
       "id": "dlg_welcome",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "Welcome to the <b>Sentus</b> tutorial. The kingdom grows stronger near <b>BISMUTH</b>.",
+      "text": "Commander, welcome to the <b>SENTUS</b> tutorial. The Sentus are a proud alien race who worship Bismuth. Their power is strengthened by its proximity.",
       "waitForContinue": true
     },
     {
@@ -27,7 +27,7 @@
       "id": "dlg_bismuth_cluster",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "Three <b>BISMUTH</b> nodes stand together here. Their sacred aura overlaps on nearby tiles.",
+      "text": "Each <b>BISMUTH</b> location provides nearby Sentus units a defensive bonus, and these bonuses can combine.",
       "waitForContinue": true
     },
     {
@@ -40,35 +40,35 @@
       "id": "dlg_blacksmith",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "The <b>Blacksmith</b> captures structures. It is heavily armored but cannot strike air units.",
+      "text": "The <b>Blacksmith</b> is the Sentus CAPTURE UNIT. It is strong defensively but cannot attack air units.",
       "waitForContinue": true
     },
     {
       "id": "guide_move_preview",
       "type": "guideClick",
       "speaker": "Tutorial",
-      "text": "Select the Blacksmith to preview movement — bonus defense near BISMUTH appears on the tiles (up to +3).",
+      "text": "Select the Blacksmith to preview it's movement. The shield icons on each square illustrate the total bonus provided by nearby BISMUTH.",
       "target": { "unitId": "p1_blacksmith" }
     },
     {
       "id": "dlg_defense_stacking",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "Each nearby <b>BISMUTH</b> adds defense. Where all three auras overlap, Sentus units reach the maximum <b>+3</b> bonus.",
+      "text": "Where the strength bonuses most overlap, Sentus units place on those squares reach the maximum <b>+3</b> bonus.",
       "waitForContinue": true
     },
     {
       "id": "dlg_best_defensive_square",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "Look for the tile showing <b>+3</b> shields — that is the best square to hold defensively.",
+      "text": "Find the tile showing <b>3</b> shields.",
       "waitForContinue": true
     },
     {
       "id": "guide_move_to_defence",
       "type": "guideClick",
       "speaker": "Tutorial",
-      "text": "Move the Blacksmith onto the +3 tile — the strongest defensive position on this ground.",
+      "text": "Move the Blacksmith onto the +3 tile. You will have chosen the best defensive square this turn.",
       "target": { "x": 5, "y": 4 }
     },
     {
@@ -81,40 +81,34 @@
       "id": "dlg_portal",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "The <b>Portal</b> trains every Sentus unit. Select it to open production.",
+      "text": "The <b>PORTAL</b> is the Sentus production structure. It trains every Sentus unit.",
       "waitForContinue": true
     },
     {
       "id": "guide_portal",
       "type": "guideClick",
       "speaker": "Tutorial",
-      "text": "Click the Portal to open production.",
+      "text": "Click the Portal to choose a unit to produce.",
       "target": { "structureId": "portal" }
     },
     {
       "id": "guide_produce_blacksmith",
       "type": "guideProduce",
       "speaker": "Tutorial",
-      "text": "Recruit another <b>Blacksmith</b> from the Portal.",
+      "text": "Create another <b>Blacksmith</b>.",
       "unitType": "Blacksmith"
-    },
-    {
-      "id": "dlg_done",
-      "type": "dialogue",
-      "speaker": "Tutorial",
-      "text": "Well done! Hold the +3 ground, capture with Blacksmiths, and train more from your Portal.",
-      "waitForContinue": true
     },
     {
       "id": "dlg_ready",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "<b>Ready for combat</b><page/>◦ You have the universal toolkit and each Progeny's identity.<page/>◦ Capture <b>BISMUTH</b>, outthink your opponent, and claim the sector.<page/>Go forth — the frontier waits.",
+      "text": "Well done commander, you are now ready to command Sentus forces. <page/> You have completed the tutorial and now have all the skills necessary to overcome any opposition.",
       "waitForContinue": true
     },
     {
       "id": "complete",
-      "type": "showTutorialComplete"
+      "type": "showTutorialComplete",
+      "text": "<b>Tutorial complete</b>\nReturn to the main menu."
     },
     {
       "id": "unlock",

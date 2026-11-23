@@ -20,7 +20,6 @@ public class SequenceManager : MonoBehaviour
     public CameraManager cameraManager;
     public GameObject sequenceGlobalCanvas;
     public TMP_Text sequenceDialogText;
-    public Image sequenceDialogImage;
 
     [Header("Sequence dialog controls (inspector)")]
     [Tooltip("Full-screen invisible tap catcher on SequenceGlobalCanvas. Leave disabled in the scene; enabled while dialogue waits for continue. Wire its Button On Click to NotifyDialogAdvanceFromSequenceDialogPanelTap.")]
@@ -29,6 +28,9 @@ public class SequenceManager : MonoBehaviour
     public Button skipDialogButton;
 
     public GameObject sequenceCharacterPortrait;
+    [Tooltip("Animator on the portrait. Needs a Bool parameter named SequenceCharacterPortraitAnimate; true while dialogue is typing.")]
+    public Animator sequenceCharacterPortraitAnimator;
+    private static readonly int sequenceCharacterPortraitAnimateTalk = Animator.StringToHash("SequenceCharacterPortraitAnimateTalk");
 
     [Header("Dialogue typing")]
     [Tooltip("Reveal dialogue one character at a time before waiting for continue.")]
@@ -79,10 +81,7 @@ public class SequenceManager : MonoBehaviour
     [Tooltip("Obsolete — completion copy now uses sequenceDialogText. Safe to leave unassigned.")]
     public TMP_Text completionTitleText;
 
-    const float CompletionDialogBottomMargin = 52f;
-
     bool completionPanelVisible;
-    float dialogTextBottomMarginBeforeCompletion;
 
     private readonly Dictionary<string, BaseUnit> unitRefs = new Dictionary<string, BaseUnit>();
     private readonly Dictionary<string, BaseStructure> structureRefs = new Dictionary<string, BaseStructure>();
@@ -627,6 +626,21 @@ public class SequenceManager : MonoBehaviour
                 ApplyHighlightForTarget(stepIndex, step.target, true);
                 break;
 
+            case "clearHighlights":
+                // JsonUtility gives omitted nested objects a non-null empty instance, so check for real content.
+                if (step.target != null
+                    && (!string.IsNullOrWhiteSpace(step.target.unitId)
+                        || !string.IsNullOrWhiteSpace(step.target.structureId)
+                        || !string.IsNullOrWhiteSpace(step.target.uiTarget)))
+                {
+                    ApplyHighlightForTarget(stepIndex, step.target, false);
+                }
+                else
+                {
+                    ClearAllHighlights();
+                }
+                break;
+
             case "showTutorialHint":
                 Debug.Log($"[SequenceManager] showTutorialHint text='{step.text}'");
                 break;
@@ -652,7 +666,7 @@ public class SequenceManager : MonoBehaviour
                 break;
 
             case "showTutorialComplete":
-                yield return ShowTutorialCompleteAndWait();
+                yield return ShowTutorialCompleteAndWait(step);
                 break;
 
             default:
@@ -688,9 +702,9 @@ public class SequenceManager : MonoBehaviour
         }
     }
 
-    private IEnumerator ShowTutorialCompleteAndWait()
+    private IEnumerator ShowTutorialCompleteAndWait(SequenceStepDto step)
     {
-        HandleSequenceComplete();
+        HandleSequenceComplete(step);
 
         if (autoRunFullCurriculum)
         {
@@ -703,7 +717,7 @@ public class SequenceManager : MonoBehaviour
         }
     }
 
-    void HandleSequenceComplete()
+    void HandleSequenceComplete(SequenceStepDto step)
     {
         if (!string.IsNullOrWhiteSpace(MatchSettings.scenarioId))
         {
@@ -736,7 +750,7 @@ public class SequenceManager : MonoBehaviour
 
         EndDialogContinueMode();
         SetDialogArrowVisible(false);
-        PresentCompletionDialogText(hasNext, nextId);
+        PresentCompletionDialogText(step, hasNext, nextId);
 
         if (nextLessonButton != null)
         {
@@ -765,7 +779,7 @@ public class SequenceManager : MonoBehaviour
         completionPanelVisible = true;
     }
 
-    void PresentCompletionDialogText(bool hasNext, string nextScenarioId)
+    void PresentCompletionDialogText(SequenceStepDto step, bool hasNext, string nextScenarioId)
     {
         if (sequenceDialogText == null)
         {
@@ -773,16 +787,19 @@ public class SequenceManager : MonoBehaviour
             return;
         }
 
-        string body;
-        if (hasNext
-            && SequenceCurriculum.TryGetTrackForScenario(nextScenarioId, out SequenceCurriculumTrackDto nextTrack)
-            && !string.IsNullOrWhiteSpace(nextTrack.title))
+        string body = step != null ? step.text : null;
+        if (string.IsNullOrWhiteSpace(body))
         {
-            body = $"<b>Lesson complete</b>\n\nUp next: {nextTrack.title.Trim()}";
-        }
-        else
-        {
-            body = "<b>Tutorials complete</b>\n\nReturn to the menu when you're ready.";
+            if (hasNext
+                && SequenceCurriculum.TryGetTrackForScenario(nextScenarioId, out SequenceCurriculumTrackDto nextTrack)
+                && !string.IsNullOrWhiteSpace(nextTrack.title))
+            {
+                body = $"<b>Lesson complete</b>\n\nUp next: {nextTrack.title.Trim()}";
+            }
+            else
+            {
+                body = "<b>Tutorials complete</b>\n\nReturn to the menu when you're ready.";
+            }
         }
 
         EnsureDialogTextPaged();
@@ -790,11 +807,6 @@ public class SequenceManager : MonoBehaviour
         sequenceDialogText.pageToDisplay = 1;
         sequenceDialogText.maxVisibleCharacters = int.MaxValue;
         sequenceDialogText.ForceMeshUpdate();
-
-        Vector4 margin = sequenceDialogText.margin;
-        dialogTextBottomMarginBeforeCompletion = margin.w;
-        margin.w = Mathf.Max(margin.w, CompletionDialogBottomMargin);
-        sequenceDialogText.margin = margin;
     }
 
     IEnumerator AutoAdvanceToNextLesson()
@@ -819,13 +831,6 @@ public class SequenceManager : MonoBehaviour
         if (completionPanel != null)
         {
             completionPanel.SetActive(false);
-        }
-
-        if (sequenceDialogText != null)
-        {
-            Vector4 margin = sequenceDialogText.margin;
-            margin.w = dialogTextBottomMarginBeforeCompletion;
-            sequenceDialogText.margin = margin;
         }
 
         SetDialogArrowVisible(true);
@@ -1302,6 +1307,7 @@ public class SequenceManager : MonoBehaviour
         bool skipTypingRequested = false;
 
         BeginDialogContinueMode(() => skipTypingRequested = true);
+        SetPortraitTalking(true);
 
         try
         {
@@ -1343,7 +1349,16 @@ public class SequenceManager : MonoBehaviour
         }
         finally
         {
+            SetPortraitTalking(false);
             EndDialogContinueMode();
+        }
+    }
+
+    private void SetPortraitTalking(bool talking)
+    {
+        if (sequenceCharacterPortraitAnimator != null)
+        {
+            sequenceCharacterPortraitAnimator.SetBool(sequenceCharacterPortraitAnimateTalk, talking);
         }
     }
 
@@ -1831,11 +1846,24 @@ public class SequenceManager : MonoBehaviour
 
         float timeout = timeoutMs > 0 ? timeoutMs / 1000f : -1f;
         float elapsed = 0f;
+        bool pressedOutsideTarget = false;
         while (!clicked)
         {
-            if (TryGetPointerPressedScreenPosition(out Vector2 pressPosition)
-                && !IsPointerOverUiTarget(button, pressPosition))
+            if (TryGetPointerPressedScreenPosition(out Vector2 pressPosition))
             {
+                pressedOutsideTarget = !IsPointerOverUiTarget(button, pressPosition);
+            }
+
+            // Judge on release: the button's onClick fires then, so a correct click is never flashed.
+            if (pressedOutsideTarget && IsPointerReleasedThisFrame())
+            {
+                pressedOutsideTarget = false;
+                yield return null; // let onClick run if it is going to
+                if (clicked)
+                {
+                    break;
+                }
+
                 TryStartGuideClickHintHighlight();
             }
 
@@ -1912,11 +1940,23 @@ public class SequenceManager : MonoBehaviour
 
         float timeout = timeoutMs > 0 ? timeoutMs / 1000f : -1f;
         float elapsed = 0f;
+        bool pressedOutsideTarget = false;
         while (!clicked)
         {
-            if (TryGetPointerPressedScreenPosition(out Vector2 pressPosition)
-                && !IsPointerOverUiTarget(button, pressPosition))
+            if (TryGetPointerPressedScreenPosition(out Vector2 pressPosition))
             {
+                pressedOutsideTarget = !IsPointerOverUiTarget(button, pressPosition);
+            }
+
+            if (pressedOutsideTarget && IsPointerReleasedThisFrame())
+            {
+                pressedOutsideTarget = false;
+                yield return null; // let onClick run if it is going to
+                if (clicked)
+                {
+                    break;
+                }
+
                 ApplyGameObjectUiHighlight(stepIndex, highlightKey, productionButton.gameObject, true);
             }
 
@@ -1957,6 +1997,12 @@ public class SequenceManager : MonoBehaviour
         }
 
         return false;
+    }
+
+    static bool IsPointerReleasedThisFrame()
+    {
+        return (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasReleasedThisFrame)
+            || (Mouse.current != null && Mouse.current.leftButton.wasReleasedThisFrame);
     }
 
     static bool IsPointerOverUiTarget(Button targetButton, Vector2 screenPosition)
@@ -2666,13 +2712,6 @@ public class SequenceManager : MonoBehaviour
             savedTmpRaycast = sequenceDialogText.raycastTarget;
             sequenceDialogText.raycastTarget = false;
         }
-
-        if (sequenceDialogImage != null)
-        {
-            savedPortraitRaycast = sequenceDialogImage.raycastTarget;
-            sequenceDialogImage.raycastTarget = false;
-        }
-
         if (dialogArrowGraphicOptional != null)
         {
             dialogArrowStoredRaycast = dialogArrowGraphicOptional.raycastTarget;
@@ -2713,11 +2752,6 @@ public class SequenceManager : MonoBehaviour
         if (sequenceDialogText != null)
         {
             sequenceDialogText.raycastTarget = savedTmpRaycast;
-        }
-
-        if (sequenceDialogImage != null)
-        {
-            sequenceDialogImage.raycastTarget = savedPortraitRaycast;
         }
 
         if (dialogArrowGraphicOptional != null)

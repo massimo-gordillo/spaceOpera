@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sequenceId": "tutorial_universal_production",
   "missionId": "tutorial_curriculum",
-  "description": "1.3 — Production, factories, airports, and combined arms.",
+  "description": "Production, factories, airports.",
   "steps": [
     {
       "id": "load_map",
@@ -33,7 +33,7 @@
       "id": "dlg_intro",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "Each turn your structures pay <b>BISMUTH</b> into your treasury. Spend it to build an army.<page/><b>Ertrians</b> earn a <b>10% income bonus</b> over other factions — more sites means more spending power.<page/>Ertrians train ground units from <b>Factories</b> and flyers from <b>Airports</b>.<page/>A unit standing on a production site blocks new builds — move your tank first.",
+      "text": "Each turn, your captured structures provide you bismuth you use to buy units and build your forces. <page/> <b>Ertrians</b> earn a 10% income bonus. They train ground units from <b>Factories</b> and flying units from <b>Airports</b>.<page/>To produce a unit, the production structure must be unoccupied. Move your tank off the factory.",
       "waitForContinue": true
     },
     {
@@ -47,14 +47,14 @@
       "id": "guide_move_tank",
       "type": "guideClick",
       "speaker": "Tutorial",
-      "text": "Move it off the factory tile.",
+      "text": "Move it off the factory.",
       "target": { "x": 4, "y": 5 }
     },
     {
       "id": "dlg_artillery",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "Select your <b>Factory</b> and build <b>Artillery</b>. It strikes from a distance but usually cannot move and fire the same turn.",
+      "text": "Now, select your <b>Factory</b> and build an <b>Artillery</b>. Artillery is a ranged unit. It can attack at a distance, but cannot move and attack on the same turn.",
       "waitForContinue": true
     },
     {
@@ -66,14 +66,14 @@
       "id": "guide_produce_artillery",
       "type": "guideProduce",
       "speaker": "Tutorial",
-      "text": "Build <b>Artillery</b>.",
+      "text": "Build an <b>Artillery</b>.",
       "unitType": "Artillery"
     },
     {
       "id": "dlg_helicopter",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "Now select your <b>Airport</b> and recruit a <b>Helicopter</b>. Flyers ignore terrain blocking — enemy units still block their path.",
+      "text": "Now select your <b>Airport</b> and build a <b>Helicopter</b>. Flying units ignore terrain movement restrictions, but are still blocked by enemy units.",
       "waitForContinue": true
     },
     {
@@ -85,14 +85,14 @@
       "id": "guide_produce_helicopter",
       "type": "guideProduce",
       "speaker": "Tutorial",
-      "text": "Recruit a <b>Helicopter</b>.",
+      "text": "Build a <b>Helicopter</b>.",
       "unitType": "Helicopter"
     },
     {
       "id": "dlg_end_turn_1",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "Good. End your turn when production is finished.",
+      "text": "Units are not able to move or attack the turn they are built. They become ready on your next turn. End your turn.",
       "waitForContinue": true
     },
     {
@@ -111,7 +111,7 @@
       "id": "dlg_turn_two",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "Your new units are ready. Position the artillery to support your helicopter.",
+      "text": "Your new units are ready. Position the artillery to fire on the enemy while protected by the mountains.",
       "waitForContinue": true
     },
     {
@@ -125,14 +125,14 @@
       "id": "guide_artillery_move",
       "type": "guideClick",
       "speaker": "Tutorial",
-      "text": "Move it toward the enemy lines.",
+      "text": "Move it here.",
       "target": { "x": 5, "y": 4 }
     },
     {
       "id": "dlg_heli_strike",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "Send the helicopter ahead to engage the enemy vanguard.",
+      "text": "Fly your Helicopter over the water to attack the enemy Horsemen.",
       "waitForContinue": true
     },
     {
@@ -146,21 +146,21 @@
       "id": "guide_heli_move",
       "type": "guideClick",
       "speaker": "Tutorial",
-      "text": "Fly here to set up the attack.",
+      "text": "Fly to a square adjacent to the Horsemen.",
       "target": { "x": 7, "y": 7 }
     },
     {
       "id": "guide_attack_btn_1",
       "type": "guideClick",
       "speaker": "Tutorial",
-      "text": "Open <b>Attack</b>.",
+      "text": "Click <b>Attack</b>.",
       "target": { "uiTarget": "attackButton" }
     },
     {
       "id": "guide_attack_horsemen",
       "type": "guideClick",
       "speaker": "Tutorial",
-      "text": "Strike the Horsemen, then end your turn.",
+      "text": "Select the Horsemen, then end your turn.",
       "target": { "unitId": "p2_horsemen" }
     },
     {
@@ -179,7 +179,7 @@
       "id": "dlg_final_assault",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "Finish the exposed Archer with your helicopter, then let the artillery shell the Blacksmith.",
+      "text": "Let's clean up. Destroy the Archer with your Helicopter.",
       "waitForContinue": true
     },
     {
@@ -212,7 +212,7 @@
       "id": "guide_artillery_2",
       "type": "guideClick",
       "speaker": "Tutorial",
-      "text": "Select your Artillery.",
+      "text": "Now, use your Artillery to attack the Blacksmith at range. Select your Artillery.",
       "target": { "x": 5, "y": 4 }
     },
     {
@@ -224,19 +224,20 @@
       "id": "guide_attack_blacksmith",
       "type": "guideClick",
       "speaker": "Tutorial",
-      "text": "Fire on the Blacksmith.",
+      "text": "The red squares highlight where the artillery can fire this turn. Fire on the Blacksmith.",
       "target": { "unitId": "p2_blacksmith" }
     },
     {
       "id": "dlg_done",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "Well done! You can produce ground and air units, then combine their strengths to win the fight.",
+      "text": "Well done commander. You've learnt how to produce units and control flying and ranged units.",
       "waitForContinue": true
     },
     {
       "id": "complete",
-      "type": "showTutorialComplete"
+      "type": "showTutorialComplete",
+      "text": "<b>Lesson complete</b>\nNext: The Virix"
     },
     {
       "id": "allow_match_victory",

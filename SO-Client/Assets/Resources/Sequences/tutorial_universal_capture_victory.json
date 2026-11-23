@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sequenceId": "tutorial_universal_capture_victory",
   "missionId": "tutorial_curriculum",
-  "description": "1.2 — Capturing BISMUTH and winning.",
+  "description": "1.2 — Capturing Structures.",
   "steps": [
     {
       "id": "load_map",
@@ -26,7 +26,7 @@
       "id": "dlg_summary",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "To win a game of Tactica, you must capture your opponent's <b>command structure</b>. To do so, you must first capture <b>BISMUTH</b> to grow your forces.",
+      "text": "To win a game of Tactica, you must capture your opponent's <b>COMMAND STRUCTURE</b>. Capture <b>BISMUTH</b> and production locations to build your army.",
       "waitForContinue": true
     },
     {
@@ -39,7 +39,7 @@
       "id": "dlg_bismuth",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "This is <b>BISMUTH</b>. Capture these locations to earn income each turn.<page/>Each Progeny has a dedicated capture unit — Ertrians use <b>Infantry</b>.",
+      "text": "This is <b>BISMUTH</b>. Captured bismuth locations provide income each turn.<page/>Only CAPTURE UNITS can capture stuctures. Each Progeny has a single unique capture unit. <page/>The Ertrian CAPTURE UNIT is the Infantry.",
       "waitForContinue": true
     },
     {
@@ -52,35 +52,35 @@
       "id": "guide_infantry",
       "type": "guideClick",
       "speaker": "Tutorial",
-      "text": "Select your Infantry.",
+      "text": "Capture this bismuth location. Select your Infantry.",
       "target": { "unitId": "p1_infantry" }
     },
     {
       "id": "guide_move_cap",
       "type": "guideClick",
       "speaker": "Tutorial",
-      "text": "Move adjacent to the neutral node.",
+      "text": "Move your Infantry on top of the bismuth location.",
       "target": { "x": 5, "y": 5 }
     },
     {
       "id": "guide_capture",
       "type": "guideClick",
       "speaker": "Tutorial",
-      "text": "Press <b>Capture</b> to begin claiming the site.",
+      "text": "Press <b>Capture</b> to capture the bismuth location.",
       "target": { "uiTarget": "captureButton" }
     },
     {
       "id": "dlg_two_turns",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "Nice work. Most resource sites take <b>two turns</b> to fully capture.",
+      "text": "Well done. Generally, structures like bismuth take <b>two turns</b> to capture.",
       "waitForContinue": true
     },
     {
       "id": "dlg_end_turn",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "End your turn when you are finished issuing orders.",
+      "text": "End your turn.",
       "waitForContinue": true
     },
     {
@@ -99,7 +99,7 @@
       "id": "dlg_recapture",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "Your opponent already holds this node. Let's take it back.",
+      "text": "As you can see, your opponent has captured this bismuth location. Capture it.",
       "waitForContinue": true
     },
     {
@@ -121,7 +121,7 @@
       "id": "dlg_finish_next_turn",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "End the turn — you'll finish capturing on your next turn.",
+      "text": "It takes two turns for a healthy CAPTURE UNIT to capture a structure. You can complete the capture next turn. End your turn.",
       "waitForContinue": true
     },
     {
@@ -140,7 +140,7 @@
       "id": "dlg_your_turn_again",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "Your turn again. Complete the capture.",
+      "text": "Select your infantry, then select capture.",
       "waitForContinue": true
     },
     {
@@ -157,7 +157,7 @@
       "id": "dlg_end_turn",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "End your turn.",
+      "text": "Well done. The bismuth location is now under your control. End your turn.",
       "waitForContinue": true
     },
     {
@@ -182,7 +182,7 @@
       "id": "dlg_prompt_capture_cmd",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "Now we can capture your opponent's <b>command structure</b> and win the game!",
+      "text": "Next, capture your opponent's <b>COMMAND STRUCTURE</b> to win the game!",
       "waitForContinue": true
     },
     {
@@ -204,7 +204,7 @@
       "id": "dlg_finish_next_turn_4",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "End the turn — you'll finish capturing on your next turn.",
+      "text": "You can finish capturing their command structure next turn. End your turn.",
       "waitForContinue": true
     },
     {
@@ -223,7 +223,7 @@
       "id": "dlg_your_turn_again_4",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "Your turn again. Complete the capture.",
+      "text": "Click on your infantry and click capture to capture your opponent's COMMAND STRUCTURE.",
       "waitForContinue": true
     },
     {
@@ -240,12 +240,13 @@
       "id": "dlg_victory",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "Well done! You are victorious! Now to learn about producing units.",
+      "text": "Well done Commander, you have learned the basics of capturing structures and have secured this region.",
       "waitForContinue": true
     },
     {
       "id": "complete",
-      "type": "showTutorialComplete"
+      "type": "showTutorialComplete",
+      "text": "<b>Lesson Complete</b>\nNext: Producing Units"
     },
     {
       "id": "allow_match_victory",

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sequenceId": "tutorial_virix",
   "missionId": "tutorial_curriculum",
-  "description": "Virix — spores, flowers, production on BISMUTH.",
+  "description": "The Virix.",
   "steps": [
     {
       "id": "load_map",
@@ -27,14 +27,14 @@
       "id": "dlg_welcome",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "Welcome to the <b>Virix</b> tutorial. The Virix are an organic hivemind with a special relationship to <b>BISMUTH</b>.<page/>◦ Produce combat units on captured <b>BISMUTH</b> tiles.<page/>◦ <b>Spores</b> fly, are weak, and cannot attack.<page/>◦ When a Spore finishes a capture it becomes a <b>seed</b> that blooms at the end of your turn.<page/>◦ Captured factories and airports bloom into flowers that make a free Spore every turn.",
+      "text": "Commander, it is time to learn about the alien race known as the <b>VIRIX</b>. The Virix are an organic hivemind which breed and reproduce on <b>BISMUTH</b> locations.<page/>The Virix produce their combat units on captured <b>BISMUTH</b> locations, instead of on factories or airports.<page/>The Virix CAPTURE UNIT is the <b>Spore</b>. Spores cannot attack and are weak, but can fly.<page/>When a Spore finishes capturing a structure, it becomes a <b>seed</b> that blooms at the end of your turn. Captured factories and airports bloom into flowers that make a free Spore every turn.",
       "waitForContinue": true
     },
     {
       "id": "dlg_spore",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "The Virix capture unit is the <b>Spore</b>. It is very weak and cannot attack, but it flies over terrain.<page/>Capturing a site takes <b>two turns</b>. Move every Spore onto a site and begin the claim.",
+      "text": "Fly your Virix Spores over the water and capture these structures.",
       "waitForContinue": true
     },
     {
@@ -61,7 +61,7 @@
       "id": "guide_capture_factory_1",
       "type": "guideClick",
       "speaker": "Tutorial",
-      "text": "Press <b>Capture</b> to begin claiming the factory.",
+      "text": "Press <b>Capture</b> to begin capturing the factory.",
       "target": { "uiTarget": "captureButton" }
     },
     {
@@ -75,7 +75,7 @@
       "id": "guide_move_bismuth",
       "type": "guideClick",
       "speaker": "Tutorial",
-      "text": "Fly onto the neutral BISMUTH.",
+      "text": "Fly onto the neutral Bismuth.",
       "target": { "x": 5, "y": 6 }
     },
     {
@@ -110,14 +110,14 @@
       "id": "dlg_two_turns",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "Good. Most sites take <b>two turns</b> to fully capture — you'll finish next turn.<page/>Virix also build combat units <b>on</b> captured <b>BISMUTH</b>. Produce from the node you already hold.",
+      "text": "Good. You'll finish capturing these structures on the next turn.<page/>Now, produce a unit on the <b>BISMUTH</b> location you already control.",
       "waitForContinue": true
     },
     {
       "id": "guide_bismuth_t1",
       "type": "guideClick",
       "speaker": "Tutorial",
-      "text": "Click your owned BISMUTH.",
+      "text": "Click your controlled BISMUTH.",
       "target": { "structureId": "owned_bismuth" }
     },
     {
@@ -131,7 +131,7 @@
       "id": "dlg_end_turn_1",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "End your turn when you are finished issuing orders.",
+      "text": "Good. End your turn.",
       "waitForContinue": true
     },
     {
@@ -150,7 +150,7 @@
       "id": "dlg_finish_captures",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "Finish capturing with every Spore. When a Spore completes a capture, it turns into a <b>seed</b> that blooms at the end of your turn.",
+      "text": "Now, finish capturing each location with your Spores.",
       "waitForContinue": true
     },
     {
@@ -164,14 +164,14 @@
       "id": "guide_capture_factory_2",
       "type": "guideClick",
       "speaker": "Tutorial",
-      "text": "Press <b>Capture</b> to finish the claim.",
+      "text": "Press <b>Capture</b>. When a Spore completes a capture, it turns into a <b>seed</b> that blooms at the end of your turn",
       "target": { "uiTarget": "captureButton" }
     },
     {
       "id": "guide_spore_2_t2",
       "type": "guideClick",
       "speaker": "Tutorial",
-      "text": "Select the Spore on the BISMUTH.",
+      "text": "Select the Spore on the Bismuth.",
       "target": { "unitId": "p1_spore_2" }
     },
     {
@@ -199,7 +199,7 @@
       "id": "dlg_seed",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "Each Spore became a <b>seed</b>. Seeds bloom at the <b>end of your turn</b> — factories and airports become pollenating flowers.<page/>Clear your BISMUTH and produce again this turn.",
+      "text": "Each Spore became a <b>seed</b>. When you end your turn, the seeds will bloom. Factories and Airports become flowers which produce a free Spore every turn.<page/>Now, move your Venus and produce on your previously owned Bismuth location again.",
       "waitForContinue": true
     },
     {
@@ -213,14 +213,14 @@
       "id": "guide_venus_move",
       "type": "guideClick",
       "speaker": "Tutorial",
-      "text": "Move it off the BISMUTH tile.",
+      "text": "Move it off the Bismuth.",
       "target": { "x": 8, "y": 6 }
     },
     {
       "id": "guide_bismuth_t2",
       "type": "guideClick",
       "speaker": "Tutorial",
-      "text": "Select the BISMUTH again.",
+      "text": "Select the Bismuth again.",
       "target": { "structureId": "owned_bismuth" }
     },
     {
@@ -234,7 +234,7 @@
       "id": "dlg_end_turn_2",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "End your turn — the seeds will bloom.",
+      "text": "End your turn, the seeds will bloom.",
       "waitForContinue": true
     },
     {
@@ -259,14 +259,14 @@
       "id": "dlg_flower_spore",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "The flowers have bloomed and spawned free <b>Spores</b>. Move every Spore, then clear BISMUTH and produce again.",
+      "text": "The flowers have bloomed and spawned free <b>Spores</b>. Move your Spores, then move off the Bismuth locations to produce with them again.",
       "waitForContinue": true
     },
     {
       "id": "guide_free_spore_factory",
       "type": "guideClick",
       "speaker": "Tutorial",
-      "text": "Select the free Spore on the factory flower.",
+      "text": "Select the Spore created by the Flower which previously was a Factory.",
       "target": { "x": 5, "y": 4, "clickKind": "unit" }
     },
     {
@@ -280,7 +280,7 @@
       "id": "guide_free_spore_airport",
       "type": "guideClick",
       "speaker": "Tutorial",
-      "text": "Select the free Spore on the airport flower.",
+      "text": "Select the Spore created by the Flower which was previously an Airport.",
       "target": { "x": 5, "y": 2, "clickKind": "unit" }
     },
     {
@@ -301,14 +301,14 @@
       "id": "guide_hornet_move",
       "type": "guideClick",
       "speaker": "Tutorial",
-      "text": "Move it off the BISMUTH tile.",
+      "text": "Move it off the Bismuth tile.",
       "target": { "x": 8, "y": 5 }
     },
     {
       "id": "guide_bismuth_t3",
       "type": "guideClick",
       "speaker": "Tutorial",
-      "text": "Select the BISMUTH.",
+      "text": "Select the Bismuth.",
       "target": { "structureId": "owned_bismuth" }
     },
     {
@@ -322,12 +322,13 @@
       "id": "dlg_done",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "Well done — you understand Virix growth and production.",
+      "text": "Well done Commander, you can now command Virix forces.",
       "waitForContinue": true
     },
     {
       "id": "complete",
-      "type": "showTutorialComplete"
+      "type": "showTutorialComplete",
+      "text": "<b>Lesson Complete</b>\n\nNext: The Sentus"
     },
     {
       "id": "unlock",
