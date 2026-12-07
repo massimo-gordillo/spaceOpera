@@ -71,8 +71,8 @@ namespace SlimUI.ModernMenu{
             //if no playerprefs set default volume
             if (!PlayerPrefs.HasKey("MusicVolume"))
             {
-				Debug.Log("Setting playerPrefs MusicVolume to default value of 1.0f");
-                PlayerPrefs.SetFloat("MusicVolume", 1.0f);
+				Debug.Log("Setting playerPrefs MusicVolume to default value of 0.3f");
+                PlayerPrefs.SetFloat("MusicVolume", 0.3f);
                 PlayerPrefs.Save();
 
             }

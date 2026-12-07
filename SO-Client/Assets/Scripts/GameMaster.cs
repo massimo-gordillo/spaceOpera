@@ -117,6 +117,7 @@ public class GameMaster : MonoBehaviour
     private Vector2 offScreenLeft;
     private Vector2 offScreenRight;
     private Vector2 centerPosition;
+    private bool announcementCardParkedOnRight = true;
     public static Color32[] playerColors;
     public AudioSource musicAudio;
 
@@ -253,16 +254,11 @@ public class GameMaster : MonoBehaviour
         announcementCard.SetActive(true);
         announcementCardRT = announcementCard.GetComponent<RectTransform>();
 
-        // Define positions based on screen width
-        float screenWidth = Screen.width;
+        // On-screen rest pose. Off-screen distance depends on the current camera view.
         centerPosition = announcementCardRT.anchoredPosition;
-        offScreenLeft = new Vector2(-screenWidth, centerPosition.y);
-        offScreenRight = new Vector2(screenWidth, centerPosition.y);
-
-        // Start hidden off-screen
-        
+        announcementCardParkedOnRight = true;
+        RefreshAnnouncementOffscreenPositions();
         announcementCardRT.anchoredPosition = offScreenRight;
-        announcementCardRT.position = offScreenRight;
 
 /*        if (MasterGrid.commandStructures[1] == null || MasterGrid.commandStructures[2] == null)
         {
@@ -312,6 +308,70 @@ public class GameMaster : MonoBehaviour
         {
             SaveGameStateToFile(exportMapType, exportMapNum, exportMapVersion);
         }
+    }
+
+    private void LateUpdate()
+    {
+        // Zoom changes the visible width. While the card is parked off-screen, push it
+        // back out so a wider view cannot leave the edge of the card on screen.
+        if (announcementCardRT == null || turnCardAnimationCoroutine != null || announcementCard == null || !announcementCard.activeSelf)
+            return;
+
+        RefreshAnnouncementOffscreenPositions();
+        Vector2 parked = announcementCardParkedOnRight ? offScreenRight : offScreenLeft;
+        if ((announcementCardRT.anchoredPosition - parked).sqrMagnitude > 0.25f)
+            announcementCardRT.anchoredPosition = parked;
+    }
+
+    /// <summary>
+    /// Places the card fully outside the camera. Screen.width alone is not enough when the
+    /// canvas units are smaller than screen pixels, or when zoom makes the view wider than
+    /// the canvas scale (the card then stays partly in frame at the widest zoom).
+    /// </summary>
+    private void RefreshAnnouncementOffscreenPositions()
+    {
+        if (announcementCardRT == null)
+            return;
+
+        float cardHalfWidth = announcementCardRT.rect.width * 0.5f * Mathf.Abs(announcementCardRT.localScale.x);
+        float visibleHalfWidth = GetVisibleHalfWidthInAnnouncementSpace();
+        float distance = Mathf.Max(Screen.width, visibleHalfWidth + cardHalfWidth + 32f);
+        offScreenLeft = new Vector2(centerPosition.x - distance, centerPosition.y);
+        offScreenRight = new Vector2(centerPosition.x + distance, centerPosition.y);
+    }
+
+    private float GetVisibleHalfWidthInAnnouncementSpace()
+    {
+        Transform parent = announcementCardRT.parent;
+        float parentScale = parent != null ? Mathf.Abs(parent.lossyScale.x) : 0f;
+
+        Camera cam = canvas != null ? canvas.worldCamera : null;
+        if (cam == null && cameraManager != null)
+            cam = cameraManager.GetComponent<Camera>();
+        if (cam == null)
+            cam = Camera.main;
+
+        if (cam != null && cam.orthographic && parentScale > 0.0001f)
+        {
+            float aspect = cam.aspect;
+            if (aspect < 0.01f && Screen.height > 0)
+                aspect = (float)Screen.width / Screen.height;
+            return cam.orthographicSize * Mathf.Max(aspect, 0.01f) / parentScale;
+        }
+
+        if (canvas != null)
+        {
+            RectTransform canvasRT = canvas.GetComponent<RectTransform>();
+            if (canvasRT != null && canvasRT.rect.width > 1f)
+            {
+                float canvasScale = Mathf.Abs(canvas.transform.lossyScale.x);
+                if (parentScale > 0.0001f && canvasScale > 0.0001f)
+                    return canvasRT.rect.width * 0.5f * (canvasScale / parentScale);
+                return canvasRT.rect.width * 0.5f;
+            }
+        }
+
+        return Screen.width * 0.5f;
     }
 
     IEnumerator FinishTutorialStart()
@@ -836,6 +896,8 @@ public class GameMaster : MonoBehaviour
 
         if (announcementCardRT != null)
         {
+            announcementCardParkedOnRight = true;
+            RefreshAnnouncementOffscreenPositions();
             announcementCardRT.anchoredPosition = offScreenRight;
         }
     }
@@ -926,7 +988,7 @@ public class GameMaster : MonoBehaviour
 
         // --- Fake initial scroll ---
         float initialScrollTarget = 0.4f;
-        float scrollTime = 0.2f;
+        float scrollTime = 0.1f;
         float elapsed = 0f;
 
         while (elapsed < scrollTime)
@@ -1404,8 +1466,10 @@ public class GameMaster : MonoBehaviour
 
     public void AnimateStartTurnCard(int player)
     {
-        Vector2 endPos = (player % 2 == 0) ? offScreenRight : offScreenLeft;
-        Vector2 startPos = (player % 2 == 0) ? offScreenLeft : offScreenRight;
+        announcementCardParkedOnRight = player % 2 == 0;
+        RefreshAnnouncementOffscreenPositions();
+        Vector2 endPos = announcementCardParkedOnRight ? offScreenRight : offScreenLeft;
+        Vector2 startPos = announcementCardParkedOnRight ? offScreenLeft : offScreenRight;
         Color playerColor = playerColors[player];
 
         if (MatchSettings.gameMode == MatchSettings.MatchGameMode.Tutorial && player == 1)
@@ -1475,6 +1539,40 @@ public class GameMaster : MonoBehaviour
     // Easing functions for smoother animation
     private float EaseOutCubic(float t) => 1 - Mathf.Pow(1 - t, 3);
     private float EaseInCubic(float t) => Mathf.Pow(t, 3);
+
+    /// <summary>
+    /// Wire Options menu Concede button On Click in Inspector.
+    /// Tutorial: returns to the menu without conceding. Otherwise: opens the concede confirmation card.
+    /// </summary>
+    public void OnConcedeMenuButtonClicked()
+    {
+        if (MatchSettings.gameMode == MatchSettings.MatchGameMode.Tutorial)
+        {
+            if (sequenceManager != null)
+            {
+                sequenceManager.OnBackToTutorialsClicked();
+            }
+            else
+            {
+                MatchSettings.openTutorialMenuOnLoad = true;
+                LoadMainMenuScreen();
+            }
+
+            return;
+        }
+
+        if (optionsMenu != null)
+        {
+            optionsMenu.SetActive(false);
+        }
+
+        if (concedeCard != null)
+        {
+            concedeCard.SetActive(true);
+        }
+
+        SetConcedeText();
+    }
 
     public void ConcedeCurrentPlayer()
     {
@@ -1683,7 +1781,19 @@ public class GameMaster : MonoBehaviour
             playerProgeny[0] = (byte)MatchSettings.neutralProgeny;
         }
 
-        if (CPU_isOn)
+        if (MatchSettings.gameMode == MatchSettings.MatchGameMode.Tutorial)
+        {
+            if (concedeMenuButton != null)
+            {
+                concedeMenuButton.GetComponentInChildren<TMP_Text>().text = "Return to Menu";
+            }
+
+            if (backToMenuButton != null)
+            {
+                backToMenuButton.gameObject.SetActive(false);
+            }
+        }
+        else if (CPU_isOn)
         {
             bool allCpu = true;
             for (int i = 1; i <= numPlayers; i++)

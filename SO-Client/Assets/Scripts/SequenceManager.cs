@@ -117,7 +117,6 @@ public class SequenceManager : MonoBehaviour
     private Graphic dialogArrowGraphicOptional;
     private bool dialogUiInfrastructureReady;
     private bool savedTmpRaycast;
-    private bool savedPortraitRaycast;
     private bool dialogArrowStoredRaycast;
     private Action dialogAdvanceSignalRaise;
 
