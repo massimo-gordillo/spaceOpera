@@ -47,7 +47,7 @@
       "id": "guide_spore_1",
       "type": "guideClick",
       "speaker": "Tutorial",
-      "text": "Select this Spore.",
+      "text": "Select the middle Spore.",
       "target": { "unitId": "p1_spore_1" }
     },
     {
@@ -68,7 +68,7 @@
       "id": "guide_spore_2",
       "type": "guideClick",
       "speaker": "Tutorial",
-      "text": "Select your next Spore.",
+      "text": "Select the top Spore.",
       "target": { "unitId": "p1_spore_2" }
     },
     {

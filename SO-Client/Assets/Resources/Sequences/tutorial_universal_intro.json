@@ -144,7 +144,7 @@
       "id": "dlg_virix_capture",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "Their <b>CAPTURE UNIT</b> is the flying <b>Spore</b>. It will metamorphasize itself into a seed and then bloom over captured locations. <page/>Virix combat units are produced on your captured <b>BISMUTH</b> locations.<page/>Other captured production locations bloom into flowers, and produce new spores each turn.",
+      "text": "Their <b>CAPTURE UNIT</b> is the flying <b>Spore</b>. It will metamorphasize itself into a seed and then bloom over captured locations. <page/>Instead of on Factories or Airports,Virix combat units are instead produced on your captured <b>BISMUTH</b> locations.<page/>Other captured production locations bloom into flowers, and produce new spores each turn.",
       "waitForContinue": true
     },
     {
@@ -157,7 +157,7 @@
       "id": "dlg_virix_command",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "Protect the your <b>COMMAND STRUCTURE</b>, the carnivorous flower.",
+      "text": "Protect your <b>COMMAND STRUCTURE</b>, the carnivorous flower.",
       "waitForContinue": true
     },
     {
@@ -205,7 +205,7 @@
       "id": "dlg_sentus_portal",
       "type": "dialogue",
       "speaker": "Tutorial",
-      "text": "Every Sentus unit is produced from the <b>Portal</b>. <page/>Proximity to Bismuth increases a unit's defensive strength.",
+      "text": "Every Sentus unit is produced from the <b>Portal</b>. <page/>Proximity to Bismuth increases a Sentus unit's defensive strength.",
       "waitForContinue": true
     },
     {
